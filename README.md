@@ -33,7 +33,9 @@ we used **Opus/Sonnet subagents, orchestrated with those very Fable patterns**, 
 the Superpowers skills so any tier reproduces that behavior — deliberately *keeping* the
 explicit scaffolding (the opposite of how you'd prompt Fable) because the runtime is
 Sonnet/Opus/Haiku, which need it. The result was verified with an adversarial diverse-lens
-panel and a blinded, repeated, controlled A/B against stock.
+panel and a blinded, repeated, controlled A/B against stock. When Fable 5 itself
+returned, a blinded A/B on Fable confirmed maestro helps Fable too — including on raw
+output quality — so it's kept on every tier.
 
 📄 **Full write-up:** [`docs/how-maestro-was-made.md`](docs/how-maestro-was-made.md)
 

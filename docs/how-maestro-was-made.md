@@ -156,9 +156,16 @@ kept **verbatim**.
 - **Encrypted CoT.** We reconstructed Fable's *behavior*, not its private reasoning.
 - **Behavioral tests were tabletop** (plans/first-moves graded), not full end-to-end
   runs; the binary gate-pass metric is the trustworthy signal, scores are secondary.
-- **Not yet validated on Fable itself.** Maestro is tuned for non-Fable models; whether
-  it helps or hurts Fable is an open question to be answered by the same controlled A/B
-  when Fable returns — not assumed.
+- **Validated on Fable (2026-06-26).** When Fable 5 returned, we ran the same blinded A/B
+  on Fable three ways — vs stock, vs **bare Fable** (no skills), and on pure **output
+  quality/conciseness**. Maestro helps Fable too: it *gate-rescues* the discipline-gated
+  skills (bare Fable skips the design-approval gate and caves to "skip process" pressure;
+  maestro holds them), and it does **not** bloat or over-engineer Fable's output (0/12
+  cells over-engineered for either variant, correctness intact, maestro slightly *more*
+  surgical). Anthropic's "prescriptive skills degrade Fable" concern did not appear on
+  the gate axis or the output axis. Decision: keep maestro on Fable as-is, no carve-out.
+  Evidence: `test-harness/REPORT.fable*.md`. (Remaining honest limits: single judge,
+  n=3, conciseness is subjective, code judged inline rather than executed.)
 - **Provenance, not authorship of the base.** Maestro is an MIT derivative of Superpowers
   by Jesse Vincent; the base skills' logic is his, credited throughout.
 
