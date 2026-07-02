@@ -37,10 +37,10 @@ Pick the shape from the size and risk of the diff before dispatching:
 | Shape | Diff | Reviewers to dispatch |
 |---|---|---|
 | **Shape 1** | Small / low-risk (few files, no security/data/concurrency surface) | **One** `general-purpose` reviewer, standard mode |
-| **Shape 2** | Large (many files / many call sites) OR risky | **Three** perspective-diverse reviewers **in parallel** (correctness / security / performance), each fresh-context |
-| **Shape 3** | High-risk (auth, payments, migrations, deletes, concurrency, crypto, anything touching data integrity) | **Three** parallel reviewers (same three lenses) **in adversarial / refute-by-default mode** |
+| **Shape 2** | Everything else that is large or touches shared behavior — concurrency, API contract changes, wide refactors, performance-sensitive paths | **Three** perspective-diverse reviewers **in parallel** (correctness / security / performance), each fresh-context |
+| **Shape 3** | Irreversible or crosses a security boundary once merged — auth/authz logic, data migrations or deletions, payment/billing, anything whose failure loses data or exposes access | **Three** parallel reviewers (same three lenses) **in adversarial / refute-by-default mode** |
 
-"Risky" = touches money, auth, user data, schema/migrations, concurrency, deletion, or a security boundary. When unsure, treat it as risky.
+The boundary: **Shape 3** = changes that are **irreversible or cross a security boundary once merged** — auth/authz logic, data migrations or deletions, payment/billing, anything whose failure loses data or exposes access. **Shape 2** = everything else that is large or touches shared behavior — concurrency, API contract changes, wide refactors, performance-sensitive paths. When torn between Shape 1 and 2, pick Shape 2. When torn between Shape 2 and 3, pick Shape 3.
 
 Do NOT over-orchestrate a one-file typo fix. Do NOT send a 40-file auth rewrite to a single generic reviewer.
 
@@ -57,8 +57,8 @@ HEAD_SHA=$(git rev-parse HEAD)
 | Shape (from the table above) | How many to dispatch | What each reviewer gets |
 |---|---|---|
 | **Shape 1** — small / low-risk | **ONE** `general-purpose` reviewer | the filled [code-reviewer.md](code-reviewer.md) template, standard mode |
-| **Shape 2** — large / risky | **THREE** `general-purpose` reviewers **in parallel** (one message, three subagent calls) | the SAME filled template + ONE appended lens each (correctness / security / performance — one lens per reviewer; lens text in the section below) |
-| **Shape 3** — high-risk | **THREE** parallel reviewers, exactly as Shape 2 | the SAME filled template + one lens each + the ADVERSARIAL directive (in the section below) appended to all three |
+| **Shape 2** — large / shared behavior | **THREE** `general-purpose` reviewers **in parallel** (one message, three subagent calls) | the SAME filled template + ONE appended lens each (correctness / security / performance — one lens per reviewer; lens text in the section below) |
+| **Shape 3** — irreversible / security boundary | **THREE** parallel reviewers, exactly as Shape 2 | the SAME filled template + one lens each + the ADVERSARIAL directive (in the section below) appended to all three |
 
 Fill these placeholders in the template for every dispatch:
 - `{DESCRIPTION}` — Brief summary of what you built
@@ -88,23 +88,23 @@ Every dispatch is fresh-context and read-only on the checkout.
 - Note Minor issues for later
 - Push back if the reviewer is wrong (with reasoning)
 
-## Perspective-Diverse Parallel Reviewers (large / risky diffs)
+## Perspective-Diverse Parallel Reviewers (Shape 2 and 3)
 
-For large or risky changes, dispatch three reviewers **in parallel** (one message, multiple subagent calls). They are read-only on the checkout and share no state, so parallelizing is safe — see `dispatching-parallel-agents`. Each gets the filled [code-reviewer.md](code-reviewer.md) template plus a lens appended to its prompt:
+For Shape 2 and Shape 3 changes, dispatch three reviewers **in parallel** (one message, three subagent calls). They are read-only on the checkout and share no state, so parallelizing is safe — see `dispatching-parallel-agents`. Each gets the filled [code-reviewer.md](code-reviewer.md) template plus a lens appended to its prompt:
 
 - **Correctness lens:** "Focus on logic errors, wrong results, unhandled edge cases, broken control flow, off-by-one, null/empty inputs, error-path bugs. Trace the actual data flow."
 - **Security lens:** "Focus on injection, authz/authn gaps, secret/PII exposure, unsafe deserialization, SSRF, path traversal, missing input validation, privilege boundaries."
 - **Performance lens:** "Focus on N+1 queries, unbounded loops/memory, missing indexes, blocking I/O on hot paths, redundant work, pathological complexity."
 
-Append the **IGNORE blocklist from Step 2** to each lens prompt as well, so every reviewer stays cheap and focused on hand-written source.
+Each of the three reviewers gets the FULL filled template prompt — which already contains the IGNORE blocklist, because you added it to your copy of [code-reviewer.md](code-reviewer.md) in Step 2 — PLUS its one lens paragraph appended at the end. Do not duplicate the blocklist per lens; it arrives via the template.
 
 **Synthesize the returns yourself (two-tier):**
 1. Per-lens: keep each reviewer's graded Strengths / Issues / Assessment.
 2. Cross-lens roadmap: merge all findings, dedupe overlaps, sort by **highest severity (Critical > Important > Minor)**, produce one ordered fix list. Resolve verdict conflicts by taking the **highest severity (Critical > Important > Minor)**: any Critical ⇒ do not merge until it is fixed and re-reviewed; any unresolved Important ⇒ fix before proceeding.
 
-## Adversarial / Refute-By-Default Mode (high-risk diffs)
+## Adversarial / Refute-By-Default Mode (Shape 3)
 
-For high-risk diffs, append this directive to each reviewer's prompt:
+For Shape 3 diffs, append this directive to each reviewer's prompt:
 
 ```
 ADVERSARIAL MODE. Assume this change is broken or unsafe until the code

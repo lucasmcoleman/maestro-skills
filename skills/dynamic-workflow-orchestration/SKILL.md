@@ -86,8 +86,10 @@ A workflow script `export`s `meta`, then runs top-level `await` code and
 `return`s a value. The runtime provides these globals:
 
 - `agent(prompt, { label, phase, schema, agentType })` → Promise of the
-  structured object, **or `null` if the agent failed — always handle null**
-  (`.filter(Boolean)`, or `|| { ...fallback }`).
+  structured object, **or `null` if the agent failed — always handle null**.
+  Selection rule: use `.filter(Boolean)` when iterating a collection of results
+  (drop the failures, keep going); use `|| { ...fallback }` when a later stage
+  needs a defined shape from a single result.
   - `schema`: a JSON Schema (`type:'object'`, `additionalProperties:false`,
     `required:[...]`) that coerces the agent's output. **Always pass one** so the
     next stage can consume the result programmatically.
@@ -97,9 +99,11 @@ A workflow script `export`s `meta`, then runs top-level `await` code and
 - `parallel(fns)` → runs `[() => agent(...), ...]` concurrently, resolves to the
   results array (order preserved). Note: an **array of thunks** (`() => ...`),
   not an array of promises.
-- `pipeline(items, stage1, stage2, ...)` → maps each item through the stages;
-  each stage receives `(prevResult, item)`. **Default to this** — each unit flows
-  recon→work→synth without waiting on the slowest sibling.
+- `pipeline(items, stage1, stage2, ...)` → maps each item through the stages.
+  Stage 1 receives the item itself as its first argument (there is no prevResult
+  yet); stages 2+ receive `(prevResult, originalItem, index)`. **Default to
+  this** — each unit flows recon→work→synth without waiting on the slowest
+  sibling.
 - `phase(title)` / `log(msg)` → progress markers; `log` also lands in the run
   JSON, so use it to record caps/skips (see Quality patterns).
 
@@ -115,12 +119,21 @@ scripts implement it). For each stage: *when* to run it, *how*, and *done*.
 2. **Fan out** — *when:* the real per-unit work (audit/build/migrate). *How:*
    parallel domain-saturated subagents, one per (unit × dimension), bulk passed
    as **file paths not pasted text**, severity calibration and known gotchas
-   inlined. *Done:* each unit has structured findings/output.
+   inlined. For unknown-count discovery workloads (bugs, issues, edge cases),
+   wrap the fan-out in **loop-until-dry**: keep spawning finder rounds until K
+   consecutive rounds return nothing new. A fixed round count misses the tail —
+   the skeleton below implements exactly this (`K_EMPTY` / `MAX_ROUNDS`).
+   *Done:* each unit has structured findings/output.
 3. **Adversarially verify** — *when:* for every serious finding/claim (and any
    completion claim). *How:* a *fresh* verifier per finding, prompted to
    **refute** it; default `isReal=false` unless the logic chain reproduces in the
    actual code. Use perspective-diverse verifiers (correctness / security /
-   does-it-reproduce) when a thing can fail multiple ways. *Done:* findings split
+   does-it-reproduce) when a thing can fail multiple ways. With multiple
+   verifiers you must pick a reconciliation policy: **MAJORITY** — a finding
+   survives if most verifiers confirm it (fine for ordinary findings) — or
+   **ANY-FLAG** — a finding is killed / a claim treated as unverified if ANY
+   verifier flags it (REQUIRED for safety/security-critical claims). When
+   unsure which applies, default to ANY-FLAG. *Done:* findings split
    into confirmed vs. refuted, with reasoning.
 4. **Two-tier synthesis** — *when:* after verification. *How:* one synth agent
    per unit produces a graded report (health grade + severity counts); then one
@@ -175,11 +188,14 @@ function capWithLog(items, max, label, nameOf = x => (x && x.name) || String(x))
 // Cross-round identity of a finding — drives the seen-set diff in loop-until-dry.
 const fingerprint = f => `${f.dimension}|${(f.location || '').toLowerCase()}|${(f.title || '').toLowerCase()}`
 
-// Data-driven batch — overridable per run via args (paths or unit specs).
+// Data-driven batch — BOTH named parameters (ROOT and UNITS) come from args, not hardcoding.
+// Convention: an optional leading { root: '/repo' } entry sets ROOT; every other entry is a unit.
+const ROOT = (args && args[0] && args[0].root) || '/path/to/target'
 const DEFAULT_UNITS = [
-  { name: 'svc-a', path: '/repo/svc-a', hint: 'known gotcha: X is intentional, do not report it' },
+  { name: 'svc-a', path: `${ROOT}/svc-a`, hint: 'known gotcha: X is intentional, do not report it' },
 ]
-const rawUnits = (args && args.length) ? args.map(a => (typeof a === 'string' ? { name: a, path: a } : a)) : DEFAULT_UNITS
+const unitArgs = (args || []).filter(a => !(a && a.root))
+const rawUnits = unitArgs.length ? unitArgs.map(a => (typeof a === 'string' ? { name: a, path: a } : a)) : DEFAULT_UNITS
 const UNITS = capWithLog(rawUnits, UNIT_CAP, 'units')   // no-silent-caps: logs any units dropped by the cap
 
 const DIMENSIONS = [
@@ -250,6 +266,8 @@ const reports = await pipeline(UNITS,
   // ── STAGE 1 · RECON ───────────────────────────────────────────────
   // INDEPENDENT across units (a unit's recon needs nothing from its siblings);
   // the pipeline runs them concurrently. DEPENDS-ON: nothing.
+  // Signature: stage 1 receives the item ITSELF (`u`) — no prevResult exists yet;
+  // stages 2+ receive (prevResult, originalItem, index).
   (u) => agent(
     `RECON for an audit. Unit: ${u.name} at ${u.path}. ${u.hint || ''}\n${IGNORE}\n` +
     `Map purpose, the most-important source files an auditor should read, how to run tests, ` +
@@ -368,7 +386,10 @@ const roadmap = await agent(
 return { reports: ok, roadmap_markdown: roadmap?.roadmap_markdown || '(roadmap synthesis failed)' }
 ```
 
-See [examples/portfolio-audit.example.js](examples/portfolio-audit.example.js)
+The example files live in this skill's own directory,
+`skills/dynamic-workflow-orchestration/examples/` — all `examples/...` references
+below resolve there. See
+[examples/portfolio-audit.example.js](examples/portfolio-audit.example.js)
 for the full pipeline form and [examples/deep-audit.example.js](examples/deep-audit.example.js)
 for `parallel`/`pipeline` mixed with `Promise.all` across concurrent phases.
 
@@ -446,7 +467,9 @@ the rationale and the knobs.
   **code quality** (is it correct, clear, safe?). Never collapse them into a single
   pass/fail. A finding-*refute* gate may stay single-`isReal` (it judges a claim,
   not a deliverable); a review-*of-work* must be dual-verdict, and the task is NOT
-  done until BOTH pass — re-dispatch the fix and re-review until they do:
+  done until BOTH pass — re-dispatch fix→re-review up to 3 rounds; if still
+  failing after 3, the task is NOT done — `log()` it as unresolved and surface it
+  in the final result for the human, never silently mark it complete:
 
   ```js
   const REVIEW_SCHEMA = { type:'object', additionalProperties:false, properties:{
@@ -463,6 +486,8 @@ the rationale and the knobs.
   // Per-task review loop. REAL termination condition lives in CODE: bothPass = spec.pass && quality.pass.
   // The cap is only a safety ceiling; if we reach it while verdicts STILL fail, we log() that the task
   // is NOT done (with the remaining violations) so it lands in the run JSON — no silent give-up.
+  // `completed`/`unresolved` are declared ONCE, outside the per-task loop, and RETURNED in the result.
+  const completed = [], unresolved = []
   let attempt = 0, review = null, bothPass = false
   while (true) {
     attempt++
@@ -480,7 +505,7 @@ the rationale and the knobs.
       log(`CAP: ${task.name} hit MAX_REVIEW_ATTEMPTS=${MAX_REVIEW_ATTEMPTS} with verdicts STILL FAILING ` +
           `(spec ${review.spec.pass?'PASS':'FAIL'} / quality ${review.quality.pass?'PASS':'FAIL'}); task is NOT done. ` +
           `Remaining spec violations ${JSON.stringify(review.spec.violations)}; ` +
-          `quality issues ${JSON.stringify(review.quality.issues)}. ESCALATE — do NOT claim completion.`)
+          `quality issues ${JSON.stringify(review.quality.issues)}. Recording as UNRESOLVED — do NOT claim completion.`)
       break
     }
     log(`${task.name} review try ${attempt}: spec ${review.spec.pass?'PASS':'FAIL'} / quality ${review.quality.pass?'PASS':'FAIL'} — back to fix`)
@@ -492,6 +517,12 @@ the rationale and the knobs.
   }
   // `bothPass` is the gate result the caller MUST honor: a task counts as complete ONLY when it is true.
   // (false here means we hit the logged cap or the reviewer failed — escalate, never report success.)
+  if (bothPass) completed.push(task.name)
+  else unresolved.push({ task: task.name, attempts: attempt,
+    specViolations: review?.spec?.violations || ['reviewer failed'],
+    qualityIssues:  review?.quality?.issues  || [] })
+  // ...and the workflow's return MUST carry it to the human, never fold it into done:
+  //   return { completed, unresolved, ... }
   ```
 
 ## The two examples

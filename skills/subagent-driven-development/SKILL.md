@@ -352,8 +352,12 @@ and is re-read on every later turn. Hand artifacts over as files:
   with the exact values to use verbatim"; (3) interfaces and decisions
   from earlier tasks that the brief cannot know; (4) your resolution of
   any ambiguity you noticed in the brief; (5) the report-file path and
-  report contract. Exact values (numbers, magic strings, signatures, test
-  cases) appear only in the brief.
+  report contract; (6) an IGNORE blocklist line telling the subagent to
+  never open `.git/`, `node_modules/`, `venv/`/`.venv/`, `dist/`/`build/`,
+  caches, lockfiles, vendored deps, or binary/model-weight blobs. Every
+  implementer dispatch must contain all six — write the blocklist into the
+  dispatch itself, do not cross-reference it. Exact values (numbers, magic
+  strings, signatures, test cases) appear only in the brief.
 - **Report file:** name the implementer's report file after the brief
   (brief `…/task-N-brief.md` → report `…/task-N-report.md`) and put it in
   the dispatch prompt. The implementer writes the full report there and
@@ -490,7 +494,8 @@ Done!
 - Start implementation on main/master branch without explicit user consent
 - Skip task review, or accept a report missing either verdict (spec compliance AND task quality are both required)
 - Proceed with unfixed issues
-- Dispatch implementers that edit overlapping line ranges of a file, or share state, in parallel (conflicts) — parallel dispatch is correct ONLY for independent tasks in separate worktrees (see Parallelizing Independent Tasks)
+- NEVER dispatch implementers in parallel when their tasks touch the same files or share state — that causes conflicts
+- DO dispatch implementers in parallel when their tasks are INDEPENDENT (disjoint files, no shared state), each in its own worktree — see Parallelizing Independent Tasks
 - Make a subagent read the whole plan file (hand it its task brief —
   `scripts/task-brief` — instead)
 - Skip scene-setting context (subagent needs to understand where task fits)

@@ -13,7 +13,7 @@ Load the plan, review it critically, execute every task, report when done.
 
 **Subagents change the game.** Maestro works much better with subagent access (Claude Code, Codex CLI/App, Copilot CLI, and Gemini CLI all qualify; see the per-platform tool refs in `../using-maestro/references/`). If subagents are available, do not execute by hand — delegate:
 - For tasks that share state and must run **in order with per-task review**, use **maestro:subagent-driven-development** instead of this skill.
-- For a large set of **independent** tasks (disjoint files, ideally isolated worktrees) that repeat the same shape, author a fan-out with **maestro:dynamic-workflow-orchestration** rather than hand-sequencing subagents.
+- For **independent** tasks (disjoint files, ideally isolated worktrees) that are **large (more than ~4 subagents), structured (2+ coordinated stages), OR repeated (3+ similar units)** — any one is enough — author a fan-out with **maestro:dynamic-workflow-orchestration** rather than hand-sequencing subagents.
 - For all other cases with subagents available, use **maestro:subagent-driven-development**.
 
 ## The Process

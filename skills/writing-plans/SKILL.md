@@ -198,7 +198,11 @@ Self-review above is yours and is always required. For a large, high-stakes,
 or unusually long plan, *additionally* dispatch a separate fresh-context
 reviewer to refute its completeness — a verifier with no memory of writing the
 plan catches gaps that self-review's familiarity hides. This is an extra gate,
-not a replacement for your own self-review.
+not a replacement for your own self-review. Concretely: dispatch a fresh
+`general-purpose` subagent whose prompt contains the plan file path, the spec
+file path, and an instruction to read both and review the plan for coverage,
+consistency, and executability, returning **Approved** or **Issues Found** with
+file:line specifics.
 
 **How to dispatch it (do exactly this):**
 

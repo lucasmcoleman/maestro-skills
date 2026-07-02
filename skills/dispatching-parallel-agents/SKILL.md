@@ -72,7 +72,7 @@ Subagent (general-purpose): "Fix tool-approval-race-conditions.test.ts failures"
 The agent has none of your session's knowledge, and may be a weaker/cheaper model (e.g. Haiku) that cannot infer what you leave out. Every prompt must stand on its own and carry three things:
 
 1. **IGNORE blocklist** — name the paths the agent must not read or touch, so it stays cheap and on-target instead of re-globbing the world: `node_modules/`, `venv/`, `dist/`, `build/`, lockfiles, vendored dependencies, generated code, and model/weight blobs (`*.gguf *.safetensors *.bin`).
-2. **Specific domain context, inlined** — everything needed to understand the problem: the named file or subsystem, the exact error messages and test names, relevant interfaces, your read of the likely cause, and known gotchas. Hand *bulk* over as a file path for the agent to read; never paste bulk into the prompt.
+2. **Specific domain context, inlined** — everything needed to understand the problem: the named file or subsystem, the exact error messages and test names, relevant interfaces, your read of the likely cause, and known gotchas. The first two — the concrete symptom or target, and where it lives — are mandatory in every prompt; the rest are situational examples — include whichever the agent cannot discover cheaply on its own. Hand *bulk* over as a file path for the agent to read; never paste bulk into the prompt.
 3. **Structured expected output** — state exactly what to return (root cause + the changes made + the test/command results), so you can integrate without a second round-trip.
 
 Example prompt:

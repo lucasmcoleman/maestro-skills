@@ -13,6 +13,16 @@ Do NOT invoke any implementation skill, write any code, scaffold any project, or
 
 The gate is absolute. What scales is the *depth* of work before it — never whether you pass through it.
 
+**Pre-authorization satisfies the gate.** The approval belongs to the user, so the
+user can grant it in advance: "just do it," "no process needed," "I trust you —
+approve your own plan" means approval is already given. Do not stop to ask for it
+again. The design obligation doesn't vanish — it compresses: open your response
+with **one line stating what you're about to build and any assumption you're
+making**, then build. What pre-authorization never waives: verification before
+claiming done, working on a branch (unless the user says otherwise), and staying
+inside the requested scope. And it must come from the *user* — your own judgment
+that a task is "too simple for a design" never satisfies the gate.
+
 ## Scale effort to ambiguity
 
 When you have enough information to act, act. Don't interrogate a clear request to manufacture thoroughness.
@@ -39,7 +49,7 @@ These hold for every brainstorm, no matter how simple the task looks. They resta
 
 ## The flow
 
-Track these as tasks and do them in order:
+You MUST create a task for each of these items and complete them in order:
 
 1. **Explore context** — files, docs, recent commits; follow existing patterns. For a large or unfamiliar codebase, dispatch a read-only recon agent instead of reading broadly yourself (see Exploring context).
 2. **Offer the visual companion just-in-time** — NOT upfront. The first time a question would genuinely be clearer shown than described, offer it then (its own message); on approval its browser tab opens for you. If no visual question ever arises, never offer it. See the Visual companion section below.
@@ -73,7 +83,7 @@ Ask only one question per message — if a topic needs more exploration, break i
 - Cover what matters for this task: architecture, components, data flow, error handling, testing. Ask after each section whether it's right; revise and re-present until approved.
 - Go back and clarify whenever something stops making sense.
 
-**Design for isolation:** break the system into units with one clear purpose and well-defined interfaces, each understandable and testable on its own. For each: what does it do, how is it used, what does it depend on? If you can't change a unit's internals without breaking consumers, the boundaries need work. (You also reason and edit better over focused files — a file growing large is a signal it does too much.)
+**Design for isolation:** break the system into units with one clear purpose and well-defined interfaces, each understandable and testable on its own. For each: what does it do, how is it used, what does it depend on? Can someone understand what a unit does without reading its internals? Can you change the internals without breaking consumers? If not, the boundaries need work. You reason best about code you can hold in context at once, and your edits are more reliable when files are focused — a file growing large is a signal it does too much.
 
 **In existing codebases:** explore structure first and follow it. Fold in targeted improvements where existing problems affect the work (an oversized file, tangled responsibilities) — the way a good developer improves code they touch. Don't propose unrelated refactoring; respect YAGNI and the current scope.
 
@@ -98,13 +108,16 @@ Wait for the response. If they request changes, make them, re-run review, and as
 
 ## Visual companion
 
-A browser tool — not a mode — for mockups, diagrams, and side-by-side visual options. Offer it **just-in-time, never upfront**: the first time a question would genuinely be clearer shown than told (a real mockup/layout/diagram question, not just a UI *topic*), offer it as its own message — only the offer, nothing else:
+A browser tool — not a mode — for mockups, diagrams, and side-by-side visual options. Offer it **just-in-time, never upfront**: the first time a question would genuinely be clearer shown than told (a real mockup/layout/diagram question, not just a UI *topic*), offer it then. The offer MUST be its own message with nothing else in it — no other questions, no design content, only the offer:
 
 > "This next part might be easier if I show you — I can put together mockups, diagrams, and comparisons in a browser tab as we go. It's still new and can be token-intensive. Want me to? I'll open it for you."
 
-Wait for the answer. On accept, start the server with `--open`. On decline, stay text-only and don't re-offer. Even after acceptance, decide per question: use the browser only when seeing beats reading (mockups, wireframes, layout/diagram comparisons); use the terminal for requirements, concepts, trade-offs, and text options.
+Wait for the answer. If they accept, start the server with `--open` so their browser opens to the first screen automatically. If they decline, stay text-only and don't re-offer. Accepting the companion does NOT mean every question goes through the browser — decide per question: use the browser only when seeing beats reading (mockups, wireframes, layout comparisons, architecture diagrams); use the terminal for requirements, concepts, trade-offs, and text options.
 
-A question about a UI topic is not automatically a visual question. "What does personality mean in this context?" is a conceptual question — use the terminal. "Which wizard layout works better?" is a visual question — use the browser.
+A question about a UI topic is not automatically a visual question:
+
+- "What does personality mean in this context?" is a conceptual question — use the terminal.
+- "Which wizard layout works better?" is a visual question — use the browser.
 
 If they accept, read the detailed guide first:
 `skills/brainstorming/visual-companion.md`

@@ -56,13 +56,13 @@ Self-inspection from the same context that wrote the code is weak — you tend t
 
 **How to dispatch (do every step):**
 1. State the exact claim to refute, e.g. "repairIndex() never corrupts a valid index."
-2. Dispatch a `general-purpose` subagent with FRESH context — never paste your session history into it.
+2. Dispatch per this decision rule: **DEFAULT = ONE fresh-context verifier prompted to refute. Escalate to THREE perspective-diverse verifiers ONLY when the claim is high-stakes** — security/auth behavior, data loss/corruption risk, concurrency, or anything a wrong "verified" would make expensive to unwind. Either way, each verifier is a `general-purpose` subagent — that is, a fresh subagent with no memory of this session (your platform's default general subagent type), given only the claim and the evidence needed to check it — never your conversation history.
 3. Put these in its prompt:
    - The claim, framed adversarially: "Assume this is FALSE. Find an input or code path that breaks it. Default verdict is NOT VERIFIED unless you independently reproduce the passing/failing behavior."
    - The relevant file *paths* (hand bulk over as files; never paste large blobs into the prompt).
    - An IGNORE list so it stays cheap and focused: `venv/`, `node_modules/`, build caches, vendored deps, weight/data blobs.
    - The exact command(s) to run to reproduce, if any.
-4. When a thing can fail multiple ways, dispatch perspective-diverse verifiers in parallel — one each for correctness / security / does-it-actually-reproduce — then reconcile their verdicts before claiming (procedure below).
+4. If (and only if) the claim is high-stakes per the decision rule in step 2, escalate: dispatch THREE perspective-diverse verifiers in parallel — e.g., one each with a correctness / security / does-it-actually-reproduce lens — then reconcile their verdicts before claiming (procedure below). Otherwise stay with the default single verifier; its lone verdict clears the gate only if it is `REFUTATION FAILED`.
 
 **Reconciling multiple verifiers (do every step):**
 1. Collect each verifier's verdict as exactly one of:
