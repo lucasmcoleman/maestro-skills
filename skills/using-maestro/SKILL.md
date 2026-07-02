@@ -138,6 +138,13 @@ worktrees); keep coupled/shared-state work sequential. Be terse to the user — 
 practice: lead with what you did and what's next, one short line between tool
 calls, no progress essays; put detail in files, not chat.
 
+**High effort scales orchestration, not model tier.** Max-effort/ultracode means
+more agents, more parallel lanes, adversarial verification, loop-until-dry — it
+does NOT mean upgrading every subagent to the top model or letting lanes inherit
+the session's (possibly premium) tier. Mechanical lanes stay tiered down even at
+max effort; set each lane's model explicitly per its role (see
+`dynamic-workflow-orchestration` → "Tier every lane explicitly").
+
 **When you have enough information to act, act.** The skill check is mandatory; analysis paralysis is not. Don't loop on clarifying questions or re-planning once the path is clear, and don't stop between tasks to check in — stop only on a blocker you can't resolve, genuine ambiguity, or completion.
 
 ## Red Flags

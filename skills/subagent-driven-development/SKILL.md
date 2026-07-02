@@ -228,7 +228,15 @@ most capable model; a subtle concurrency change does.
 
 **Always specify the model explicitly when dispatching a subagent.** An
 omitted model inherits your session's model — often the most capable and
-most expensive — which silently defeats this section.
+most expensive — which silently defeats this section. Some premium tiers
+also draw from a separate, scarcer quota than ordinary token spend; a lane
+gets that tier only with a stated reason, never by omission.
+
+**Verdict-authority always gets the top tier, regardless of agent type.**
+Verifier and adversarial-reviewer subagents get the most capable model
+explicitly. Beware search-tuned agent types (e.g. `Explore`): they default
+to a cheap/fast model of their own — fine for locating files, wrong for
+verdicts. The role, not the agent type, decides the tier.
 
 **Turn count beats token price.** Wall-clock and context cost scale with how
 many turns a subagent takes, and the cheapest models routinely take 2-3× the

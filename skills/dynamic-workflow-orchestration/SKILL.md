@@ -411,6 +411,32 @@ for `parallel`/`pipeline` mixed with `Promise.all` across concurrent phases.
   schemas for *shape*, saturate the prose for *judgment* — even a Haiku-tier
   subagent needs the judgment spelled out, not implied.
 
+## Tier every lane explicitly (never inherit in fan-outs)
+
+Set `model:` on **every** `agent()` call in a fan-out, tiered to what that lane
+actually needs — never leave it unset:
+
+- **Cheap/fast tier** → sweeps, recon, file-location, mechanical transforms.
+  Never gating or verdict work: a cheap-tier reviewer will miss what a top-tier
+  re-run catches.
+- **Workhorse tier** → well-specified implementation lanes and tightly-scoped
+  subagent tasks. Tiering these down is deliberate, not a compromise.
+- **Top tier** → synthesis, adjudication, and every verify/judge lane.
+  Verdict-authority always gets the top tier **explicitly**.
+
+**Why explicit beats inherit:** when the session itself runs on a premium model,
+an unset `model` silently upgrades that entire lane to the session's tier — a
+whole fan-out can ride onto the most expensive (or most rate-limited) pool by
+accident. Some premium tiers draw from a **separate, scarcer quota** than
+ordinary token spend; "token cost is not a constraint" says nothing about that
+pool. If a lane genuinely needs the session's premium tier, set it explicitly
+with a stated reason — never by omission.
+
+**Agent-type trap:** search-tuned agent types (e.g. `Explore`) default to a
+cheap/fast model of their own. Fine for locating files; wrong for verdicts. If a
+verify/judge lane rides on such a type, override its model to the top tier —
+verdict-authority follows the *role*, not the agent type carrying it.
+
 ## Reusability — a workflow is a tool, not a one-off
 
 - **Write the script to a stable project path** (e.g. `.claude/workflows/audit.js`
