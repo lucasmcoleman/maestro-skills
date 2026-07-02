@@ -1,6 +1,6 @@
 {
   "name": "maestro",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Maestro orchestration skills and runtime bootstrap for coding agents",
   "type": "module",
   "main": ".opencode/plugins/maestro.js",
