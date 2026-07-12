@@ -73,18 +73,22 @@ clean dependency graph is exactly what makes that workflow possible.
 
 ## Bite-Sized Task Granularity
 
-**Each step is one action (2-5 minutes):**
-- "Write the failing test" - step
-- "Run it to make sure it fails" - step
-- "Implement the minimal code to make the test pass" - step
-- "Run the tests and make sure they pass" - step
-- "Commit" - step
+**Each step is one action (2-5 minutes).** The default rhythm is five beats,
+and it is domain-agnostic — "test" means whatever observable check proves the
+step in this domain:
 
-This five-beat rhythm is the default and exists to remove ambiguity, not as
-ceremony. Where two adjacent actions are genuinely unambiguous you may state
-them together — but never collapse away the exact test code, signatures,
-commands, expected output, or literal values. Those are guarantees, not steps
-(see No Placeholders below).
+- "Write the failing check" — a failing unit test where a test framework
+  covers the change; the exact command + expected-failure output where none
+  does (a script, a systemd unit, a compose stack)
+- "Run it to make sure it fails"
+- "Implement the minimal change to make it pass"
+- "Run the check and make sure it passes"
+- "Commit"
+
+This rhythm exists to remove ambiguity, not as ceremony. Where two adjacent
+actions are genuinely unambiguous you may state them together — but never
+collapse away the exact check, signatures, commands, expected output, or
+literal values. Those are guarantees, not steps (see No Placeholders below).
 
 ## Plan Document Header
 
@@ -93,7 +97,7 @@ commands, expected output, or literal values. Those are guarantees, not steps
 ```markdown
 # [Feature Name] Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use maestro:subagent-driven-development (recommended) or maestro:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use maestro:subagent-driven-development (recommended) or maestro:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking; if your harness has a native task system, mirror one task per plan task there as well — the plan file remains the durable record.
 
 **Goal:** [One sentence describing what this builds]
 
@@ -162,6 +166,50 @@ git commit -m "feat: add specific feature"
 ```
 ````
 
+**Infra/ops-shaped task — same contract, verification-shaped checks.** When the
+deliverable is a script, service, or config with no test framework, the five
+beats keep their meaning; the "test" is the exact command + expected output:
+
+````markdown
+### Task N: vLLM compose service for the AWQ model
+
+**Dispatch:** INDEPENDENT
+
+**Files:**
+- Create: `compose/ai/docker-compose.vllm.yml`
+
+**Interfaces:**
+- Produces: OpenAI-compatible endpoint on :8000 (later tasks point clients at it)
+
+- [ ] **Step 1: Capture the failing check**
+
+Run: `curl -sf http://localhost:8000/v1/models`
+Expected: FAIL — connection refused (service doesn't exist yet)
+
+- [ ] **Step 2: Write the compose service**
+
+```yaml
+services:
+  vllm:
+    image: rocm/vllm:latest
+    ports: ["8000:8000"]
+    command: ["--model", "/models/Qwen3.5-27B-AWQ-4bit", "--quantization", "compressed-tensors"]
+    volumes: ["/server/ai/models:/models:ro"]
+```
+
+- [ ] **Step 3: Bring it up and verify the check passes**
+
+Run: `docker compose -f compose/ai/docker-compose.vllm.yml up -d && sleep 30 && curl -sf http://localhost:8000/v1/models`
+Expected: JSON listing the model id
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add compose/ai/docker-compose.vllm.yml
+git commit -m "feat: add vLLM AWQ service"
+```
+````
+
 ## No Placeholders
 
 Every step must contain the actual content an engineer needs. These are **plan failures** — never write them:
@@ -171,12 +219,6 @@ Every step must contain the actual content an engineer needs. These are **plan f
 - "Similar to Task N" (repeat the code — the engineer may be reading tasks out of order)
 - Steps that describe what to do without showing how (code blocks required for code steps)
 - References to types, functions, or methods not defined in any task
-
-## Remember
-- Exact file paths always
-- Complete code in every step — if a step changes code, show the code
-- Exact commands with expected output
-- DRY, YAGNI, TDD, frequent commits
 
 ## Self-Review
 
@@ -197,32 +239,25 @@ If you find issues, fix them inline. No need to re-review — just fix and move 
 Self-review above is yours and is always required. For a large, high-stakes,
 or unusually long plan, *additionally* dispatch a separate fresh-context
 reviewer to refute its completeness — a verifier with no memory of writing the
-plan catches gaps that self-review's familiarity hides. This is an extra gate,
-not a replacement for your own self-review. Concretely: dispatch a fresh
-`general-purpose` subagent whose prompt contains the plan file path, the spec
-file path, and an instruction to read both and review the plan for coverage,
-consistency, and executability, returning **Approved** or **Issues Found** with
-file:line specifics.
+plan catches gaps that self-review's familiarity hides.
 
 **How to dispatch it (do exactly this):**
 
-1. Dispatch a fresh subagent using `maestro:subagent-driven-development` to
-   review the plan. It MUST be a new subagent with no memory of writing the
-   plan — do not run this review in your own context.
+1. Dispatch a fresh subagent with no memory of writing the plan — do not run
+   this review in your own context. It is verdict-authority: pin it to the top
+   model tier explicitly, never the session default by omission.
 2. Build the subagent's prompt from the
    [plan-document-reviewer-prompt.md](plan-document-reviewer-prompt.md) template.
-3. Pass the plan file path and the spec file path to the subagent as context
-   (the absolute paths to both files), so the verifier reads both and checks the
-   plan against the spec.
-4. When the subagent returns, treat every "Issues Found" item as a gap to fix in
-   the plan before handoff.
+3. Pass the plan file path and the spec file path (absolute paths — the
+   verifier reads both and checks the plan against the spec).
+4. When it returns, treat every "Issues Found" item as a gap to fix in the plan
+   before handoff.
 
 ## Capability / Roadmap (optional)
 
 After the committed plan, you MAY append a clearly separated
-`## Capability / Roadmap` section to the plan document: high-value extensions
-beyond the current spec — what would make this dramatically better. For each
-entry give:
+`## Capability / Roadmap` section: high-value extensions beyond the current
+spec — what would make this dramatically better. For each entry give:
 
 - **Value** — one line on why it matters.
 - **Approach** — the concrete way you'd build it (not a vague aspiration).
@@ -236,20 +271,18 @@ section entirely if nothing clears the bar.
 
 ## Execution Handoff
 
-After saving the plan, offer execution choice:
+After saving the plan, offer the execution choice (via the native question tool if your harness has one):
 
-**"Plan complete and saved to `docs/maestro/plans/<filename>.md`. Two execution options:**
+**"Plan complete and saved to `docs/maestro/plans/<filename>.md`. Three execution options:**
 
-**1. Subagent-Driven (recommended)** - I dispatch a fresh subagent per task, review between tasks, fast iteration. Tasks tagged `INDEPENDENT` fan out to parallel subagents; `DEPENDS-ON` tasks run in dependency order.
+**1. Subagent-Driven (recommended)** — I dispatch a fresh subagent per task with a two-verdict review (spec + quality) between tasks; tasks tagged `INDEPENDENT` fan out in parallel, `DEPENDS-ON` tasks run in dependency order.
 
-**2. Inline Execution** - Execute tasks in this session using executing-plans, batch execution with checkpoints
+**2. Workflow fan-out** — when the `INDEPENDENT` set is large or many tasks repeat the same shape, I author a reusable scripted fan-out instead of hand-sequencing dispatches.
+
+**3. Inline execution** — I execute tasks in this session with batch checkpoints.
 
 **Which approach?"**
 
-**If Subagent-Driven chosen:**
-- **REQUIRED SUB-SKILL:** Use maestro:subagent-driven-development
-- Fresh subagent per task + two-stage review
-
-**If Inline Execution chosen:**
-- **REQUIRED SUB-SKILL:** Use maestro:executing-plans
-- Batch execution with checkpoints for review
+- Choice 1 → **REQUIRED SUB-SKILL:** maestro:subagent-driven-development
+- Choice 2 → **REQUIRED SUB-SKILL:** maestro:dynamic-workflow-orchestration
+- Choice 3 → **REQUIRED SUB-SKILL:** maestro:executing-plans

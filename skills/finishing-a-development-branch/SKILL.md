@@ -1,52 +1,35 @@
 ---
 name: finishing-a-development-branch
-description: Use when implementation is complete, all tests pass, and you need to decide how to integrate the work - guides completion of development work by presenting structured options for merge, PR, or cleanup
+description: Use when implementation is complete, all tests pass, and you need to decide how to integrate the work
 ---
 
 # Finishing a Development Branch
 
 ## Overview
 
-Guide completion of development work by presenting clear options and handling chosen workflow.
+Guide completion of development work by presenting clear options and handling the chosen workflow.
 
-**Core principle:** Verify tests → Detect environment → Present options → Execute choice → Clean up.
+**Core principle:** Verify evidence → Detect environment → Present options → Execute choice → Clean up.
 
 **Announce at start:** "I'm using the finishing-a-development-branch skill to complete this work."
 
-## The Process
+## Step 1: Confirm the Tests-Pass Evidence
 
-### Step 1: Verify Tests
-
-**Before presenting options, verify tests pass:**
+maestro:verification-before-completion owns the gate: you may only be here if tests pass. Confirm you hold **fresh evidence from this session** — the message where the full suite ran green. If you cannot point to it, run the suite now:
 
 ```bash
-# Run project's test suite
+# Project's test suite
 npm test / cargo test / pytest / go test ./...
 ```
 
-**If tests fail:**
-```
-Tests failing (<N> failures). Must fix before completing:
+**If tests fail:** report the failures and stop. Cannot proceed to options until tests pass.
 
-[Show failures]
-
-Cannot proceed with merge/PR until tests pass.
-```
-
-Stop. Don't proceed to Step 2.
-
-**If tests pass:** Continue to Step 2.
-
-### Step 2: Detect Environment
-
-**Determine workspace state before presenting options:**
+## Step 2: Detect Environment
 
 ```bash
 GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
 GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
 ```
-
-This determines which menu to show and how cleanup works:
 
 | State | Menu | Cleanup |
 |-------|------|---------|
@@ -54,18 +37,19 @@ This determines which menu to show and how cleanup works:
 | `GIT_DIR != GIT_COMMON`, named branch | Standard 4 options | Provenance-based (see Step 6) |
 | `GIT_DIR != GIT_COMMON`, detached HEAD | Reduced 3 options (no merge) | No cleanup (externally managed) |
 
-### Step 3: Determine Base Branch
+## Step 3: Determine Base Branch
 
 ```bash
-# Try common base branches
 git merge-base HEAD main 2>/dev/null || git merge-base HEAD master 2>/dev/null
 ```
 
 Or ask: "This branch split from main - is that correct?"
 
-### Step 4: Present Options
+## Step 4: Present Options
 
-**Normal repo and named-branch worktree — present exactly these 4 options:**
+Use your harness's structured question tool (e.g. `AskUserQuestion`) when it has one — the options below map one-to-one; fall back to the plaintext menu otherwise. Don't add explanation — keep options concise.
+
+**Normal repo and named-branch worktree — exactly these 4 options:**
 
 ```
 Implementation complete. What would you like to do?
@@ -90,9 +74,7 @@ Implementation complete. You're on a detached HEAD (externally managed workspace
 Which option?
 ```
 
-**Don't add explanation** - keep options concise.
-
-### Step 5: Execute Choice
+## Step 5: Execute Choice
 
 #### Option 1: Merge Locally
 
@@ -108,11 +90,9 @@ git merge <feature-branch>
 
 # Verify tests on merged result
 <test command>
-
-# Only after merge succeeds: cleanup worktree (Step 6), then delete branch
 ```
 
-Then: Cleanup worktree (Step 6), then delete branch:
+Then: cleanup worktree (Step 6), then delete branch:
 
 ```bash
 git branch -d <feature-branch>
@@ -121,17 +101,17 @@ git branch -d <feature-branch>
 #### Option 2: Push and Create PR
 
 ```bash
-# Push branch
 git push -u origin <feature-branch>
+gh pr create --title "<concise title>" --body "<summary of what and why>"
 ```
 
-**Do NOT clean up worktree** — user needs it alive to iterate on PR feedback.
+The option says "create a Pull Request" — pushing alone does not deliver it; `gh pr create` does (use your platform's PR mechanism if not GitHub). Report the PR URL.
+
+**Do NOT clean up worktree** — the user needs it alive to iterate on PR feedback.
 
 #### Option 3: Keep As-Is
 
-Report: "Keeping branch <name>. Worktree preserved at <path>."
-
-**Don't cleanup worktree.**
+Report: "Keeping branch <name>. Worktree preserved at <path>." **Don't cleanup worktree.**
 
 #### Option 4: Discard
 
@@ -145,22 +125,20 @@ This will permanently delete:
 Type 'discard' to confirm.
 ```
 
-Wait for exact confirmation.
+Wait for exact confirmation. If confirmed:
 
-If confirmed:
 ```bash
 MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-toplevel)
 cd "$MAIN_ROOT"
 ```
 
-Then: Cleanup worktree (Step 6), then force-delete branch:
-```bash
-git branch -D <feature-branch>
-```
+Then: cleanup worktree (Step 6), then force-delete branch: `git branch -D <feature-branch>`.
 
-### Step 6: Cleanup Workspace
+## Step 6: Cleanup Workspace
 
 **Only runs for Options 1 and 4.** Options 2 and 3 always preserve the worktree.
+
+Re-detect state and capture the worktree path BEFORE changing directory:
 
 ```bash
 GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
@@ -168,9 +146,11 @@ GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
 WORKTREE_PATH=$(git rev-parse --show-toplevel)
 ```
 
-**If `GIT_DIR == GIT_COMMON`:** Normal repo, no worktree to clean up. Done.
+Provenance decides who cleans up:
 
-**If worktree path is under `.worktrees/` or `worktrees/`:** Maestro created this worktree — we own cleanup.
+- **Normal repo (`GIT_DIR == GIT_COMMON`):** no worktree to clean up. Done.
+- **Harness-provided worktree** (you entered it via a native tool, or its path is outside `.worktrees/`/`worktrees/`): the harness owns it — exit via the native tool (e.g. `ExitWorktree`). Never `git worktree remove` a workspace the harness created; that leaves phantom state it can't see.
+- **Maestro-created worktree** (path under `.worktrees/` or `worktrees/` — created by maestro:using-git-worktrees):
 
 ```bash
 MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-toplevel)
@@ -179,12 +159,10 @@ git worktree remove "$WORKTREE_PATH"
 git worktree prune  # Self-healing: clean up any stale registrations
 ```
 
-**Otherwise:** The host environment (harness) owns this workspace. Do NOT remove it. If your platform provides a workspace-exit tool, use it. Otherwise, leave the workspace in place.
-
 ## Quick Reference
 
-| Option | Merge | Push | Keep Worktree | Cleanup Branch |
-|--------|-------|------|---------------|----------------|
+| Option | Merge | Push+PR | Keep Worktree | Cleanup Branch |
+|--------|-------|---------|---------------|----------------|
 | 1. Merge locally | yes | - | - | yes |
 | 2. Create PR | - | yes | yes | - |
 | 3. Keep as-is | - | - | yes | - |
@@ -192,50 +170,30 @@ git worktree prune  # Self-healing: clean up any stale registrations
 
 ## Common Mistakes
 
-**Skipping test verification**
-- **Problem:** Merge broken code, create failing PR
-- **Fix:** Always verify tests before offering options
-
-**Open-ended questions**
-- **Problem:** "What should I do next?" is ambiguous
-- **Fix:** Present exactly 4 structured options (or 3 for detached HEAD)
-
-**Cleaning up worktree for Option 2**
-- **Problem:** Remove worktree user needs for PR iteration
-- **Fix:** Only cleanup for Options 1 and 4
-
-**Deleting branch before removing worktree**
-- **Problem:** `git branch -d` fails because worktree still references the branch
-- **Fix:** Merge first, remove worktree, then delete branch
-
-**Running git worktree remove from inside the worktree**
-- **Problem:** Command fails silently when CWD is inside the worktree being removed
-- **Fix:** Always `cd` to main repo root before `git worktree remove`
-
-**Cleaning up harness-owned worktrees**
-- **Problem:** Removing a worktree the harness created causes phantom state
-- **Fix:** Only clean up worktrees under `.worktrees/` or `worktrees/`
-
-**No confirmation for discard**
-- **Problem:** Accidentally delete work
-- **Fix:** Require typed "discard" confirmation
+- **Skipping the evidence check** → merging broken code. Confirm a fresh green run first.
+- **Pushing without creating the PR** → Option 2 under-delivered; the user chose "create a Pull Request," not "push."
+- **Open-ended questions** → "What should I do next?" is ambiguous. Present exactly the structured options.
+- **Cleaning up the worktree for Option 2** → the user needs it for PR iteration. Only Options 1 and 4 clean up.
+- **Deleting the branch before removing the worktree** → `git branch -d` fails while a worktree references it. Merge, remove worktree, then delete.
+- **Running `git worktree remove` from inside the worktree** → fails; `cd` to the main repo root first.
+- **Raw-removing a harness-owned worktree** → phantom state; exit via the native tool instead.
+- **No confirmation for discard** → accidental deletion; require the typed "discard".
 
 ## Red Flags
 
 **Never:**
-- Proceed with failing tests
-- Merge without verifying tests on result
-- Delete work without confirmation
+- Proceed with failing tests, or on evidence older than this session
+- Merge without verifying tests on the merged result
+- Delete work without typed confirmation
 - Force-push without explicit request
 - Remove a worktree before confirming merge success
-- Clean up worktrees you didn't create (provenance check)
-- Run `git worktree remove` from inside the worktree
+- `git worktree remove` a workspace you didn't create — provenance check, native exit tool for harness-owned ones
+- Report Option 2 complete without a PR URL
 
 **Always:**
-- Verify tests before offering options
-- Detect environment before presenting menu
+- Confirm fresh test evidence before offering options
+- Detect environment before presenting the menu
 - Present exactly 4 options (or 3 for detached HEAD)
 - Get typed confirmation for Option 4
-- Clean up worktree for Options 1 & 4 only
-- `cd` to main repo root before worktree removal
-- Run `git worktree prune` after removal
+- Clean up worktrees for Options 1 & 4 only, per provenance
+- `cd` to the main repo root before worktree removal, and `git worktree prune` after

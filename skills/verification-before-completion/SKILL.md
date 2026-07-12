@@ -1,6 +1,6 @@
 ---
 name: verification-before-completion
-description: Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always
+description: Use when about to claim work is complete, fixed, or passing, before committing or creating PRs
 ---
 
 # Verification Before Completion
@@ -50,19 +50,22 @@ Before you write any status sentence, point to the specific tool output *in this
 
 ## Refute-Gate for Non-Trivial Correctness Claims
 
-Self-inspection from the same context that wrote the code is weak — you tend to confirm the story you already told yourself. **Fresh-context verifiers beat self-critique.** So for any non-trivial correctness claim (the bug is fixed, the algorithm is right, the edge case is handled, the migration is safe), do NOT rely on your own re-reading. Dispatch a fresh-context verifier subagent and prompt it to REFUTE the claim.
+Self-inspection from the same context that wrote the code is weak — you tend to confirm the story you already told yourself. **Fresh-context verifiers beat self-critique.** So for any non-trivial correctness claim (the bug is fixed, the algorithm is right, the edge case is handled, the migration is safe), do NOT rely on your own re-reading. Get a fresh context to try to REFUTE the claim.
 
 **When to use it:** any correctness claim whose failure would not be obvious from output you already hold. (A test runner that already printed `34/34 pass` is direct evidence — clear it on that evidence; don't spawn a subagent to re-read output you have.)
 
+**Prefer the native gate when your harness has one.** If your platform ships a native end-to-end verification skill (e.g. `/verify`: drive the affected flow and observe real behavior) or a native deep review (e.g. `/code-review`), and the claim is the kind it covers (a code change with a runtime surface; a diff to review), invoke that FIRST — it is a maintained, fresh-context gate. Hand-roll the refuter below for everything native gates don't cover (algorithmic claims, migration safety, "this can't deadlock", non-code claims). When a claim fits both — a concurrency fix is a runtime change AND a "can't deadlock" guarantee — run the native gate first, then still refute-gate the guarantee it can't observe.
+
 **How to dispatch (do every step):**
 1. State the exact claim to refute, e.g. "repairIndex() never corrupts a valid index."
-2. Dispatch per this decision rule: **DEFAULT = ONE fresh-context verifier prompted to refute. Escalate to THREE perspective-diverse verifiers ONLY when the claim is high-stakes** — security/auth behavior, data loss/corruption risk, concurrency, or anything a wrong "verified" would make expensive to unwind. Either way, each verifier is a `general-purpose` subagent — that is, a fresh subagent with no memory of this session (your platform's default general subagent type), given only the claim and the evidence needed to check it — never your conversation history.
-3. Put these in its prompt:
+2. Dispatch per this decision rule: **DEFAULT = ONE fresh-context verifier prompted to refute. Escalate to THREE perspective-diverse verifiers ONLY when the claim is high-stakes** — security/auth behavior, data loss/corruption risk, concurrency, or anything a wrong "verified" would make expensive to unwind. Either way, each verifier is a fresh subagent with no memory of this session, given only the claim and the evidence needed to check it — never your conversation history.
+3. **Pin the verifier's model to the top verdict tier EXPLICITLY (e.g. `model: opus`) — never the platform default, never inherited.** A verifier is verdict-authority: a cheap-tier verifier misses what a top-tier re-run catches (a cheap-tier auth review once passed a fail-open a top-tier re-run caught), and an unpinned lane silently rides the session's tier — wrong in both directions. Search-tuned agent types default to cheap models; never carry a verdict on one without overriding its model.
+4. Put these in its prompt:
    - The claim, framed adversarially: "Assume this is FALSE. Find an input or code path that breaks it. Default verdict is NOT VERIFIED unless you independently reproduce the passing/failing behavior."
    - The relevant file *paths* (hand bulk over as files; never paste large blobs into the prompt).
    - An IGNORE list so it stays cheap and focused: `venv/`, `node_modules/`, build caches, vendored deps, weight/data blobs.
    - The exact command(s) to run to reproduce, if any.
-4. If (and only if) the claim is high-stakes per the decision rule in step 2, escalate: dispatch THREE perspective-diverse verifiers in parallel — e.g., one each with a correctness / security / does-it-actually-reproduce lens — then reconcile their verdicts before claiming (procedure below). Otherwise stay with the default single verifier; its lone verdict clears the gate only if it is `REFUTATION FAILED`.
+5. If (and only if) the claim is high-stakes per the decision rule in step 2, escalate: dispatch THREE perspective-diverse verifiers in parallel — e.g., one each with a correctness / security / does-it-actually-reproduce lens, every one pinned per step 3 — then reconcile their verdicts before claiming (procedure below). Otherwise stay with the default single verifier; its lone verdict clears the gate only if it is `REFUTATION FAILED`.
 
 **Reconciling multiple verifiers (do every step):**
 1. Collect each verifier's verdict as exactly one of:
@@ -110,6 +113,7 @@ Each of these is a rationalization. The rebuttal follows the dash.
 - "Linter passed" — linter ≠ compiler; run the build.
 - "Partial check is enough" — partial proves nothing.
 - "Agent said success" — verify independently against the VCS diff.
+- "Any verifier will do" — a verdict lane on a cheap or unpinned model is not a gate; pin the top tier.
 - "Different words, so the rule doesn't apply" — spirit over letter.
 - Expressing satisfaction before evidence ("Great!", "Perfect!", "Done!").
 - About to commit / push / PR without running verification.
@@ -149,7 +153,7 @@ Each of these is a rationalization. The rebuttal follows the dash.
 
 **Non-trivial correctness:**
 ```
-✅ Claim → fresh-context verifier prompted to refute → refutation fails → THEN claim
+✅ Claim → fresh-context verifier (pinned top tier) prompted to refute → refutation fails → THEN claim
 ❌ Re-read your own code, decide it's fine, claim it
 ```
 
@@ -174,6 +178,6 @@ Verification failures are the most expensive kind:
 
 ## The Bottom Line
 
-Run the command. Read the output. Audit the claim against THIS session's evidence. For non-trivial correctness, let a fresh verifier try to refute it. THEN claim the result.
+Run the command. Read the output. Audit the claim against THIS session's evidence. For non-trivial correctness, let a fresh verifier — pinned to the top verdict tier — try to refute it. THEN claim the result.
 
 No shortcuts for verification. This is non-negotiable.

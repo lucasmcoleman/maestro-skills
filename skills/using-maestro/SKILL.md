@@ -1,6 +1,6 @@
 ---
 name: using-maestro
-description: Use when starting any conversation - establishes how to find and use skills, requiring skill invocation before ANY response including clarifying questions
+description: Use when starting any conversation, before ANY response or action — including clarifying questions
 ---
 
 <SUBAGENT-STOP>
@@ -19,35 +19,11 @@ This is not negotiable. This is not optional. You cannot rationalize your way ou
 
 **Invoke relevant or requested skills BEFORE any response or action** — before clarifying questions, before exploring the codebase, before "just checking" git or files. A 1% chance a skill applies means invoke it to check; if it turns out wrong for the situation, drop it.
 
-```dot
-digraph skill_flow {
-    "User message received" [shape=doublecircle];
-    "About to enter plan mode?" [shape=doublecircle];
-    "Already brainstormed?" [shape=diamond];
-    "Invoke brainstorming skill" [shape=box];
-    "Might any skill apply?" [shape=diamond];
-    "Invoke the skill" [shape=box];
-    "Announce: 'Using [skill] to [purpose]'" [shape=box];
-    "Has checklist?" [shape=diamond];
-    "Create a todo per item" [shape=box];
-    "Follow skill exactly" [shape=box];
-    "Respond (including clarifications)" [shape=doublecircle];
+Three rules the flow depends on:
 
-    "About to enter plan mode?" -> "Already brainstormed?";
-    "Already brainstormed?" -> "Invoke brainstorming skill" [label="no"];
-    "Already brainstormed?" -> "Might any skill apply?" [label="yes"];
-    "Invoke brainstorming skill" -> "Might any skill apply?";
-
-    "User message received" -> "Might any skill apply?";
-    "Might any skill apply?" -> "Invoke the skill" [label="yes, even 1%"];
-    "Might any skill apply?" -> "Respond (including clarifications)" [label="definitely not"];
-    "Invoke the skill" -> "Announce: 'Using [skill] to [purpose]'";
-    "Announce: 'Using [skill] to [purpose]'" -> "Has checklist?";
-    "Has checklist?" -> "Create a todo per item" [label="yes"];
-    "Has checklist?" -> "Follow skill exactly" [label="no"];
-    "Create a todo per item" -> "Follow skill exactly";
-}
-```
+1. **Announce every invocation** — "Using [skill] to [purpose]" — so your human partner can see the process. This applies to every skill you invoke, every time.
+2. **Before entering plan mode**, check: have you already brainstormed this work? If not, invoke `brainstorming` first — the design conversation comes before the plan.
+3. **If the skill has a checklist**, create a todo per item; then follow the skill exactly.
 
 ## Instruction Priority
 
@@ -82,21 +58,7 @@ the user didn't say it, the red flags below still apply in full.
 
 ## How to Access Skills
 
-**Never read skill files manually with file tools** — always use your platform's skill-loading mechanism so the skill is properly activated.
-
-**In Claude Code:** Use the `Skill` tool. When you invoke a skill, its content is loaded and presented to you — follow it directly.
-
-**In Codex:** Skills load natively. Follow the instructions presented when a skill activates.
-
-**In Copilot CLI:** Use the `skill` tool. Skills are auto-discovered from installed plugins.
-
-**In Gemini CLI:** Skills activate via the `activate_skill` tool. Gemini loads skill metadata at session start and activates the full content on demand.
-
-**In other environments:** Check your platform's documentation for how skills are loaded.
-
-## Platform Adaptation
-
-Skills speak in actions ("dispatch a subagent", "create a todo", "read a file") rather than naming any one runtime's tools. For per-platform tool equivalents and instructions-file conventions, see [claude-code-tools.md](references/claude-code-tools.md), [codex-tools.md](references/codex-tools.md), [copilot-tools.md](references/copilot-tools.md), [gemini-tools.md](references/gemini-tools.md), [pi-tools.md](references/pi-tools.md), and [antigravity-tools.md](references/antigravity-tools.md). Gemini CLI users get the tool mapping loaded automatically via GEMINI.md.
+**Never read skill files manually with file tools** — always use your platform's skill-loading mechanism (in Claude Code: the `Skill` tool) so the skill is properly activated. For every other runtime's loading mechanism and tool equivalents, see the per-platform reference for your runtime in [references/](references/) — skills speak in actions ("dispatch a subagent", "create a todo"); the reference maps each action to your runtime's actual tool. (Gemini CLI users get the tool mapping loaded automatically via GEMINI.md.)
 
 ## Skill Priority
 
@@ -104,7 +66,7 @@ When multiple skills apply, use this order: **process → workflow → implement
 
 1. **Process** (`brainstorming`, `systematic-debugging`) — determine HOW to approach the task.
 2. **Workflow** (`dynamic-workflow-orchestration`) — when work is large, structured, or repeated, author/run a reusable workflow instead of hand-sequencing subagents.
-3. **Implementation** (`frontend-design`, `mcp-builder`) — guide execution.
+3. **Implementation** (domain skills, e.g. `frontend-design`) — guide execution.
 
 The workflow tier applies to **large, structured, OR repeated** work (any one is
 enough). Concrete test — reach for `dynamic-workflow-orchestration` when ANY of:
@@ -171,5 +133,3 @@ These thoughts mean STOP — you're rationalizing past the skill check:
 ## Skill Types
 
 **Rigid** (TDD, systematic-debugging): follow exactly; don't adapt away discipline. **Flexible** (patterns): adapt principles to context. The skill tells you which.
-</content>
-</invoke>

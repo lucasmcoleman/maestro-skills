@@ -13,6 +13,8 @@ Ensure work happens in an isolated workspace. Prefer your platform's native work
 
 **Announce at start:** "I'm using the using-git-worktrees skill to set up an isolated workspace."
 
+**Lifecycle note:** this skill owns workspace *setup*. Teardown at the end of the work is owned by maestro:finishing-a-development-branch — it exits harness-owned workspaces via the native exit tool (e.g. `ExitWorktree`) and removes only maestro-created worktrees (under `.worktrees/`/`worktrees/`) with git.
+
 ## Step 0: Detect Existing Isolation
 
 **Before creating anything, check if you are already in an isolated workspace.**
@@ -155,6 +157,7 @@ Ready to implement <feature-name>
 | Permission error on create | Sandbox fallback, work in place |
 | Tests fail during baseline | Report failures + ask |
 | No package.json/Cargo.toml | Skip dependency install |
+| Work finished, worktree to clean up | maestro:finishing-a-development-branch owns teardown |
 
 ## Common Mistakes
 

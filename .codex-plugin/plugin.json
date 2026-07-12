@@ -1,7 +1,7 @@
 {
   "name": "maestro",
-  "version": "1.2.0",
-  "description": "Maestro \u2014 orchestration-first agentic skills (parallel subagents, dynamic workflows, adversarial fresh-context verification, two-tier synthesis) distilled from Claude Fable 5 traces and tuned to run on any model tier (Opus/Sonnet/Haiku). Derived from Superpowers by Jesse Vincent.",
+  "version": "1.3.0",
+  "description": "Maestro — orchestration-first agentic skills (parallel subagents, dynamic workflows, adversarial fresh-context verification, two-tier synthesis) distilled from Claude Fable 5 traces and tuned to run on any model tier (Opus/Sonnet/Haiku). Derived from Superpowers by Jesse Vincent.",
   "author": {
     "name": "Lucas Coleman",
     "email": "lucasmontanacoleman@gmail.com"

@@ -1,6 +1,6 @@
 ---
 name: subagent-driven-development
-description: Use when executing implementation plans with independent tasks in the current session
+description: Use when executing an implementation plan in the current session
 ---
 
 # Subagent-Driven Development
@@ -22,29 +22,7 @@ ledger and the tool results carry the record.
 
 ## When to Use
 
-```dot
-digraph when_to_use {
-    "Have implementation plan?" [shape=diamond];
-    "Tasks mostly independent?" [shape=diamond];
-    "Stay in this session?" [shape=diamond];
-    "subagent-driven-development" [shape=box];
-    "executing-plans" [shape=box];
-    "Manual execution or brainstorm first" [shape=box];
-
-    "Have implementation plan?" -> "Tasks mostly independent?" [label="yes"];
-    "Have implementation plan?" -> "Manual execution or brainstorm first" [label="no"];
-    "Tasks mostly independent?" -> "Stay in this session?" [label="yes"];
-    "Tasks mostly independent?" -> "Manual execution or brainstorm first" [label="no - tightly coupled"];
-    "Stay in this session?" -> "subagent-driven-development" [label="yes"];
-    "Stay in this session?" -> "executing-plans" [label="no - parallel session"];
-}
-```
-
-**vs. Executing Plans (parallel session):**
-- Same session (no context switch)
-- Fresh subagent per task (no context pollution)
-- Review after each task (spec compliance + code quality), broad review at the end
-- Faster iteration (no human-in-loop between tasks)
+This skill is the **default executor for any written plan**: it owns the per-task implementer → two-verdict-review loop for sequential/coupled tasks AND for modest parallel batches of `INDEPENDENT` tasks. Route away only when the independent set is **large (more than ~4 subagents), structured (2+ coordinated stages), or repeated (3+ similar units)** — then author a reusable fan-out with **maestro:dynamic-workflow-orchestration** instead of hand-sequencing dispatches (the per-task two-verdict contract goes with it into the workflow). No plan yet → maestro:brainstorming / maestro:writing-plans first.
 
 ## The Process
 
@@ -66,7 +44,7 @@ digraph process {
 
     "Read plan, note context and global constraints, create todos" [shape=box];
     "More tasks remain?" [shape=diamond];
-    "Dispatch final code reviewer subagent (../requesting-code-review/code-reviewer.md)" [shape=box];
+    "Dispatch final whole-branch review (route per maestro:requesting-code-review)" [shape=box];
     "Use maestro:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
 
     "Read plan, note context and global constraints, create todos" -> "Dispatch implementer subagent (./implementer-prompt.md)";
@@ -81,8 +59,8 @@ digraph process {
     "Task reviewer reports spec ✅ and quality approved?" -> "Mark task complete in todo list and progress ledger" [label="yes"];
     "Mark task complete in todo list and progress ledger" -> "More tasks remain?";
     "More tasks remain?" -> "Dispatch implementer subagent (./implementer-prompt.md)" [label="yes"];
-    "More tasks remain?" -> "Dispatch final code reviewer subagent (../requesting-code-review/code-reviewer.md)" [label="no"];
-    "Dispatch final code reviewer subagent (../requesting-code-review/code-reviewer.md)" -> "Use maestro:finishing-a-development-branch";
+    "More tasks remain?" -> "Dispatch final whole-branch review (route per maestro:requesting-code-review)" [label="no"];
+    "Dispatch final whole-branch review (route per maestro:requesting-code-review)" -> "Use maestro:finishing-a-development-branch";
 }
 ```
 
@@ -167,8 +145,8 @@ they edit the same file in non-overlapping ranges.
 2. Record each task's BASE commit before dispatching it — once several
    worktrees advance you cannot recover a per-task base from a bare `HEAD`.
 3. Emit the parallel implementer dispatches in a SINGLE response. Multiple
-   dispatch calls in one turn run concurrently; one dispatch per turn is
-   sequential.
+   dispatch calls in one response run concurrently; one dispatch per response
+   is sequential. Set each lane's model explicitly (see Model Selection).
 4. Run each task's full task-brief → implementer → two-verdict review loop
    exactly as for a solo task. Parallelism changes the *schedule*, not the
    per-task contract.
@@ -185,11 +163,12 @@ idle waiting for the slowest implementer. Keep working: prepare the next task's
 brief, or generate the review package for any task that has already returned,
 and collect each report as it lands.
 
-**When the independent set is large or repeated** (many disjoint files, or a
-batch of similar tasks) → stop hand-sequencing dispatches and author a reusable
-workflow instead: **maestro:dynamic-workflow-orchestration**. For the
-mechanics of a single parallel dispatch (IGNORE blocklist, domain-saturated
-prompt, verify-after-return), see **maestro:dispatching-parallel-agents**.
+**When the independent set is large or repeated** (more than ~4 subagents, 3+
+similar units, or 2+ coordinated stages) → stop hand-sequencing dispatches and
+author a reusable workflow instead: **maestro:dynamic-workflow-orchestration**.
+For the mechanics of a single parallel dispatch (IGNORE blocklist,
+domain-saturated prompt, verify-after-return), see
+**maestro:dispatching-parallel-agents**.
 
 ## Async and Long-Lived Implementers
 
@@ -214,17 +193,19 @@ verifier with no stake in the code.
 
 Use the least powerful model that can handle each role to conserve cost and increase speed.
 
-**Mechanical implementation tasks** (isolated functions, clear specs, 1-2 files): use a fast, cheap model. Most implementation tasks are mechanical when the plan is well-specified.
+**Mechanical implementation tasks** (isolated functions, clear specs, 1-2 files): use a fast, cheap model (e.g. Haiku). Most implementation tasks are mechanical when the plan is well-specified.
 
-**Integration and judgment tasks** (multi-file coordination, pattern matching, debugging): use a standard model.
+**Integration and judgment tasks** (multi-file coordination, pattern matching, debugging): use a standard workhorse model (e.g. Sonnet).
 
-**Architecture and design tasks**: use the most capable available model.
+**Architecture and design tasks**: use the most capable available model (e.g. Opus).
 The final whole-branch review is one of these — dispatch it on the most
 capable available model, not the session default.
 
-**Review tasks**: choose the model with the same judgment, scaled to the
-diff's size, complexity, and risk. A small mechanical diff does not need the
-most capable model; a subtle concurrency change does.
+**Review tasks are verdict-authority — top tier, explicitly.** What scales
+with the diff's size, complexity, and risk is the review's *scope and depth*
+(which files, how adversarial, how many perspectives), never the tier: a
+cheap-tier reviewer misses what a top-tier re-run catches, and its verdict
+gates the task.
 
 **Always specify the model explicitly when dispatching a subagent.** An
 omitted model inherits your session's model — often the most capable and
@@ -241,7 +222,8 @@ verdicts. The role, not the agent type, decides the tier.
 **Turn count beats token price.** Wall-clock and context cost scale with how
 many turns a subagent takes, and the cheapest models routinely take 2-3× the
 turns on multi-step work — costing more overall. Use a mid-tier model as the
-floor for reviewers and for implementers working from prose descriptions.
+floor for implementers working from prose descriptions (reviewers are already
+pinned top-tier above).
 When the task's plan text contains the complete code to write, the
 implementation is transcription plus testing: use the cheapest tier for
 that implementer. Single-file mechanical fixes also take the cheapest tier.
@@ -329,11 +311,13 @@ final whole-branch review. When you fill a reviewer template:
   contradiction: present the finding and the plan text, ask which governs.
   Do not dismiss the finding because the plan mandates it, and do not
   dispatch a fix that contradicts the plan without asking.
-- The final whole-branch review gets a package too: run
+- The final whole-branch review routes per **maestro:requesting-code-review**'s
+  Shape table (native review skill where available; its template as fallback).
+  When the fallback template is used, generate its package with
   `scripts/review-package MERGE_BASE HEAD` (MERGE_BASE = the commit the
   branch started from, e.g. `git merge-base main HEAD`) and include the
-  printed path in the final review dispatch, so the final reviewer reads
-  one file instead of re-deriving the branch diff with git commands.
+  printed path in the dispatch, so the final reviewer reads one file
+  instead of re-deriving the branch diff with git commands.
 - Every fix dispatch carries the implementer contract: the fix subagent
   re-runs the tests covering its change and reports the results. Name the
   covering test files in the dispatch — a one-line fix does not need the
@@ -402,99 +386,7 @@ a ledger file, not only in todos.
 
 - [implementer-prompt.md](implementer-prompt.md) - Dispatch implementer subagent
 - [task-reviewer-prompt.md](task-reviewer-prompt.md) - Dispatch task reviewer subagent (spec compliance + code quality)
-- Final whole-branch review: use maestro:requesting-code-review's [code-reviewer.md](../requesting-code-review/code-reviewer.md)
-
-## Example Workflow
-
-```
-You: I'm using Subagent-Driven Development to execute this plan.
-
-[Read plan file once: docs/maestro/plans/feature-plan.md]
-[Create todos for all tasks]
-
-Task 1: Hook installation script
-
-[Run task-brief for Task 1; dispatch implementer with brief + report paths + context]
-
-Implementer: "Before I begin - should the hook be installed at user or system level?"
-
-You: "User level (~/.config/maestro/hooks/)"
-
-Implementer: "Got it. Implementing now..."
-[Later] Implementer:
-  - Implemented install-hook command
-  - Added tests, 5/5 passing
-  - Self-review: Found I missed --force flag, added it
-  - Committed
-
-[Run review-package, dispatch task reviewer with the printed path]
-Task reviewer: Spec ✅ - all requirements met, nothing extra.
-  Strengths: Good test coverage, clean. Issues: None. Task quality: Approved.
-
-[Mark Task 1 complete]
-
-Task 2: Recovery modes
-
-[Run task-brief for Task 2; dispatch implementer with brief + report paths + context]
-
-Implementer: [No questions, proceeds]
-Implementer:
-  - Added verify/repair modes
-  - 8/8 tests passing
-  - Self-review: All good
-  - Committed
-
-[Run review-package, dispatch task reviewer with the printed path]
-Task reviewer: Spec ❌:
-  - Missing: Progress reporting (spec says "report every 100 items")
-  - Extra: Added --json flag (not requested)
-  Issues (Important): Magic number (100)
-
-[Dispatch fix subagent with all findings]
-Fixer: Removed --json flag, added progress reporting, extracted PROGRESS_INTERVAL constant
-
-[Task reviewer reviews again]
-Task reviewer: Spec ✅. Task quality: Approved.
-
-[Mark Task 2 complete]
-
-...
-
-[After all tasks]
-[Dispatch final code-reviewer]
-Final reviewer: All requirements met, ready to merge
-
-Done!
-```
-
-## Advantages
-
-**vs. Manual execution:**
-- Subagents follow TDD naturally
-- Fresh context per task (no confusion)
-- Independent tasks parallelize safely (disjoint files / separate worktrees; see Parallelizing Independent Tasks)
-- Subagent can ask questions (before AND during work)
-
-**vs. Executing Plans:** same session (no handoff), continuous progress (no waiting), automatic review checkpoints. (Full comparison under "When to Use" above.)
-
-**Efficiency gains:**
-- Controller curates exactly what context is needed; bulk artifacts move
-  as files, not pasted text (see File Handoffs)
-- Subagent gets complete information upfront
-- Questions surfaced before work begins (not after)
-
-**Quality gates:**
-- Self-review catches issues before handoff
-- Task review carries two verdicts: spec compliance and code quality
-- Review loops ensure fixes actually work
-- Spec compliance prevents over/under-building
-- Code quality ensures implementation is well-built
-
-**Cost:**
-- More subagent invocations (implementer + reviewer per task)
-- Controller does more prep work (extracting all tasks upfront)
-- Review loops add iterations
-- But catches issues early (cheaper than debugging later)
+- Final whole-branch review: route per maestro:requesting-code-review (its [code-reviewer.md](../requesting-code-review/code-reviewer.md) is the fallback template)
 
 ## Red Flags
 
@@ -504,6 +396,7 @@ Done!
 - Proceed with unfixed issues
 - NEVER dispatch implementers in parallel when their tasks touch the same files or share state — that causes conflicts
 - DO dispatch implementers in parallel when their tasks are INDEPENDENT (disjoint files, no shared state), each in its own worktree — see Parallelizing Independent Tasks
+- Dispatch any subagent without an explicit model choice — an unset model inherits the session tier (see Model Selection)
 - Make a subagent read the whole plan file (hand it its task brief —
   `scripts/task-brief` — instead)
 - Skip scene-setting context (subagent needs to understand where task fits)
@@ -523,27 +416,18 @@ Done!
 - Re-dispatch a task the progress ledger already marks complete — check
   the ledger (and `git log`) after any compaction or resume
 
-**If subagent asks questions:**
-- Answer clearly and completely
-- Provide additional context if needed
-- Don't rush them into implementation
+**If subagent asks questions:** answer clearly and completely; provide additional context if needed; don't rush them into implementation.
 
-**If reviewer finds issues:**
-- Implementer (same subagent) fixes them
-- Reviewer reviews again
-- Repeat until approved
-- Don't skip the re-review
+**If reviewer finds issues:** implementer fixes them; reviewer reviews again; repeat until approved. Don't skip the re-review.
 
-**If subagent fails task:**
-- Dispatch fix subagent with specific instructions
-- Don't try to fix manually (context pollution)
+**If subagent fails task:** dispatch a fix subagent with specific instructions. Don't try to fix manually (context pollution).
 
 ## Integration
 
 **Required workflow skills:**
 - **maestro:using-git-worktrees** - Ensures isolated workspace (creates one or verifies existing); also provides one worktree per concurrent task when parallelizing independent tasks
 - **maestro:writing-plans** - Creates the plan this skill executes
-- **maestro:requesting-code-review** - Code review template for the final whole-branch review
+- **maestro:requesting-code-review** - Routing and template for the final whole-branch review
 - **maestro:finishing-a-development-branch** - Complete development after all tasks
 
 **Scaling out:**
@@ -551,7 +435,4 @@ Done!
 - **maestro:dynamic-workflow-orchestration** - When the independent task set is large or repeated, author a reusable workflow instead of hand-sequencing dispatches
 
 **Subagents should use:**
-- **maestro:test-driven-development** - Subagents follow TDD for each task
-
-**Alternative workflow:**
-- **maestro:executing-plans** - Use for parallel session instead of same-session execution
+- **maestro:test-driven-development** - Subagents follow TDD for each task; the implementer's report must include the RED evidence (failing run output) per that skill's subagent contract

@@ -17,7 +17,7 @@ You write test cases (pressure scenarios with subagents), watch them fail (basel
 
 **REQUIRED BACKGROUND:** You MUST understand maestro:test-driven-development before using this skill. That skill defines the fundamental RED-GREEN-REFACTOR cycle. This skill adapts TDD to documentation.
 
-**Official guidance:** For Anthropic's official skill authoring best practices, see anthropic-best-practices.md. This document provides additional patterns and guidelines that complement the TDD-focused approach in this skill.
+**Official guidance:** For Anthropic's official skill authoring best practices, see anthropic-best-practices.md. **Precedence rule:** where that document and this skill conflict, THIS skill governs — its content is tuned by testing on real agent behavior, and this library's philosophy deliberately differs from the published guidance in places. Use the official doc for patterns this skill doesn't cover, never to "bring a skill into compliance."
 
 ## What is a Skill?
 
@@ -107,34 +107,17 @@ skills/
 name: Skill-Name-With-Hyphens
 description: Use when [specific triggering conditions and symptoms]
 ---
-
-# Skill Name
-
-## Overview
-What is this? Core principle in 1-2 sentences.
-
-## When to Use
-[Small inline flowchart IF decision non-obvious]
-
-Bullet list with SYMPTOMS and use cases
-When NOT to use
-
-## Core Pattern (for techniques/patterns)
-Before/after code comparison
-
-## Quick Reference
-Table or bullets for scanning common operations
-
-## Implementation
-Inline code for simple patterns
-Link to file for heavy reference or reusable tools
-
-## Common Mistakes
-What goes wrong + fixes
-
-## Real-World Impact (optional)
-Concrete results
 ```
+
+**The body's structure is decided by the failure form, not by a fixed skeleton** (see Match the Form to the Failure). Pick the sections the failure type needs:
+
+- **Discipline skill** (rule skipped under pressure) → Overview with the core principle, an Iron Law block, the rule's procedure, a rationalization table, a red-flags list.
+- **Technique skill** (how-to) → Overview, When to Use (+ when NOT), the steps, ONE excellent worked example, Common Mistakes.
+- **Pattern skill** (mental model) → Overview, recognition cues, before/after comparison, counter-examples (when NOT to apply).
+- **Reference skill** → lookup-optimized: quick-reference tables up front, details behind them, heavy material in support files.
+- **Shaping failure** (output has the wrong shape) → the body IS the positive recipe/contract: state what the output is — its parts, in order — per Match the Form to the Failure. None of the four type-menus above fits it; the contract does.
+
+Common optional sections any type may earn: Quick Reference (scanning table), Common Mistakes, Integration (cross-references). A section that isn't pulling weight for this skill's failure type is padding — the library's rule against fill-in-the-blank templates (see Code Examples → Don't) applies to skill authoring itself.
 
 
 ## Skill Discovery Optimization (SDO)
@@ -479,7 +462,7 @@ Skills that enforce discipline (like TDD) need to resist rationalization. Agents
 
 **Scope:** this toolkit is for discipline failures — an agent that knows the rule and skips it under pressure. For wrong-shaped output or omitted elements, prohibition-based bulletproofing backfires; use the forms in Match the Form to the Failure instead.
 
-**Psychology note:** Understanding WHY persuasion techniques work helps you apply them systematically. See persuasion-principles.md for research foundation (Cialdini, 2021; Meincke et al., 2025) on authority, commitment, scarcity, social proof, and unity principles.
+**Psychology note:** Understanding WHY persuasion techniques work helps you apply them systematically. See persuasion-principles.md for research foundation (Cialdini, 2021; Meincke et al., 2025) on authority, commitment, scarcity, social proof, and unity principles. **Precedence:** form-matching is the primary lever and persuasion-principles.md is subordinate to it — authority/prohibition framing ("YOU MUST", "No exceptions") applies ONLY to confirmed discipline failures. Reaching for it on a shaping or omission problem makes output measurably worse (see Match the Form to the Failure); no persuasion principle overrides that finding.
 
 ### Close Every Loophole Explicitly
 
@@ -546,7 +529,7 @@ Make it easy for agents to self-check when rationalizing:
 Add to description: symptoms of when you're ABOUT to violate the rule:
 
 ```yaml
-description: use when implementing any feature or bugfix, before writing implementation code
+description: Use when implementing any feature or bugfix, before writing implementation code
 ```
 
 ## RED-GREEN-REFACTOR for Skills
@@ -583,6 +566,8 @@ Full pressure-scenario runs are the final gate, but they are slow and expensive 
 5. **Variance is a metric.** When guidance lands, reps converge on the same shape. Five different interpretations across five reps means the wording isn't binding — tighten the form before adding words.
 
 Micro-tests verify wording; they do not replace pressure scenarios for discipline skills.
+
+**Run test campaigns with native fan-out where available.** The 5+ reps per variant and the multi-arm comparisons are exactly what a scripted fan-out (e.g. the native Workflow tool) does well — one lane per rep, structured verdicts back, instead of hand-dispatching each sample. Native verification skills (`/verify`, `/code-review`) complement skill testing for skills whose output is code, but they never replace the baseline-vs-skill comparison itself.
 
 **Testing methodology:** See [testing-skills-with-subagents.md](testing-skills-with-subagents.md) for the complete testing methodology:
 - How to write pressure scenarios
@@ -656,8 +641,8 @@ Deploying untested skills = deploying untested code. It's a violation of quality
 
 **Quality Checks:**
 - [ ] Small flowchart only if decision non-obvious
-- [ ] Quick reference table
-- [ ] Common mistakes section
+- [ ] Quick reference table, if the skill's form calls for one (see SKILL.md Structure)
+- [ ] Common mistakes section, if the skill's form calls for one
 - [ ] No narrative storytelling
 - [ ] Supporting files only for tools or heavy reference
 
