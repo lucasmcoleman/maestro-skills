@@ -12,6 +12,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
       - name: Configure git (worktree tests create commits)
         run: |
           git config --global user.name  "ci"
@@ -30,11 +34,33 @@ jobs:
       - name: Shell lint (shellcheck)
         run: bash tests/shell-lint/test-lint-shell.sh
 
+      - name: Version drift check
+        run: bash scripts/bump-version.sh --check
+
+      - name: Kimi plugin manifest
+        run: bash tests/kimi/run-tests.sh
+
+      - name: Codex plugin sync
+        run: bash tests/codex-plugin-sync/test-sync-to-codex-plugin.sh
+
+      - name: OpenCode plugin suite (non-integration)
+        run: bash tests/opencode/run-tests.sh
+
+      - name: Pi extension
+        run: node tests/pi/test-pi-extension.mjs
+
+      - name: Brainstorm server
+        working-directory: tests/brainstorm-server
+        run: |
+          npm ci
+          npm test
+
 # Intentionally NOT run in CI:
 # - Model-invoking behavioral evals — tests/explicit-skill-requests/**,
 #   tests/claude-code/test-subagent-driven-development*.sh, and
 #   test-worktree-native-preference.sh — require ANTHROPIC_API_KEY and a live
 #   model, and grade non-deterministic agent behavior. Run them locally with a
 #   key when validating skill *behavior*, not as a pass/fail gate.
-# - Cross-runtime suites (opencode/, pi/, kimi/, codex-plugin-sync/,
-#   antigravity/, brainstorm-server/) — need their respective toolchains.
+# - tests/antigravity/ — not yet verified toolchain-free locally; left excluded
+#   pending that check (see notes on this CI change) rather than assumed to
+#   need a toolchain.

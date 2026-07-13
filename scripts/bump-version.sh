@@ -37,7 +37,7 @@ write_json_field() {
   local jq_path
   jq_path=$(echo "$field" | sed -E 's/\.([0-9]+)/[\1]/g' | sed 's/^/./' | sed 's/\.\././g')
   local tmp="${file}.tmp"
-  jq "$jq_path = \"$value\"" "$file" > "$tmp" && mv "$tmp" "$file"
+  jq --arg v "$value" "$jq_path = \$v" "$file" > "$tmp" && mv "$tmp" "$file"
 }
 
 # Read the list of declared files from config.
@@ -167,7 +167,7 @@ cmd_bump() {
   local new_version="$1"
 
   # Validate semver-ish format
-  if ! echo "$new_version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+'; then
+  if ! echo "$new_version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
     echo "error: '$new_version' doesn't look like a version (expected X.Y.Z)" >&2
     exit 1
   fi
@@ -191,6 +191,13 @@ cmd_bump() {
   echo "Done. Running audit to check for missed files..."
   echo ""
   cmd_audit
+
+  echo ""
+  echo "REMINDER: installed plugins snapshot into a version cache at install/update"
+  echo "time. To make sessions actually serve $new_version, run:"
+  echo "    claude plugin update maestro@maestro-local"
+  echo "then restart Claude Code sessions. (Skipping this is how 1.3.0 shipped while"
+  echo "sessions kept loading 1.2.0 content.)"
 }
 
 # --- main ---

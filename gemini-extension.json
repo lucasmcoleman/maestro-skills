@@ -1,6 +1,6 @@
 {
   "name": "maestro",
-  "description": "Core skills library: TDD, debugging, collaboration patterns, and proven techniques",
+  "description": "Maestro — orchestration-first agentic skills (parallel subagents, dynamic workflows, adversarial fresh-context verification, two-tier synthesis) distilled from Claude Fable 5 traces and tuned to run on any model tier (Opus/Sonnet/Haiku). Derived from Superpowers by Jesse Vincent.",
   "version": "1.3.0",
   "contextFileName": "GEMINI.md"
 }
