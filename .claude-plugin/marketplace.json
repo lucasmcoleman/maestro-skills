@@ -3,7 +3,7 @@
   "description": "Local marketplace for the Maestro orchestration skills plugin",
   "owner": {
     "name": "Lucas Coleman",
-    "email": "lucasmontanacoleman@gmail.com"
+    "email": "466597+lucasmcoleman@users.noreply.github.com"
   },
   "plugins": [
     {
@@ -13,7 +13,7 @@
       "source": "./",
       "author": {
         "name": "Lucas Coleman",
-        "email": "lucasmontanacoleman@gmail.com"
+        "email": "466597+lucasmcoleman@users.noreply.github.com"
       }
     }
   ]
