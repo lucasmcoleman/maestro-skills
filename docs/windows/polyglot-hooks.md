@@ -140,7 +140,15 @@ Check that the script filename is **extensionless** in `hooks.json`. A command l
 
 ### Hook doesn't fire at all
 
-Verify the `matcher` in `hooks.json` matches the event type your harness emits. Claude Code uses `startup|clear|compact`; Codex uses `startup|resume|clear`. Check `hooks-codex.json` for the Codex variant.
+Verify that the `matcher` matches the event source your harness emits. The
+Claude Code hook covers `startup`, `clear`, and `compact`. The Codex hook in
+`hooks-codex.json` also covers `resume` and `fork` and sends a short pointer to
+the Maestro skills.
+
+After enabling the plugin or changing a hook script, review it in Codex CLI
+with `/hooks` or in the desktop app under **Settings > Hooks**. Plugin command
+hooks run in local Codex sessions and require trust. See the
+[Codex hooks guide](https://learn.chatgpt.com/docs/hooks#plugin-bundled-hooks).
 
 ## Related Issues
 

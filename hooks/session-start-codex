@@ -1,26 +1,11 @@
 #!/usr/bin/env bash
-# Codex SessionStart hook for maestro plugin
+# Codex SessionStart hook for the Maestro plugin.
 
-set -euo pipefail
-
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-
-using_maestro_content=$(cat "${PLUGIN_ROOT}/skills/using-maestro/SKILL.md" 2>&1 || echo "Error reading using-maestro skill")
-
-escape_for_json() {
-    local s="$1"
-    s="${s//\\/\\\\}"
-    s="${s//\"/\\\"}"
-    s="${s//$'\n'/\\n}"
-    s="${s//$'\r'/\\r}"
-    s="${s//$'\t'/\\t}"
-    printf '%s' "$s"
+cat <<'JSON'
+{
+  "hookSpecificOutput": {
+    "hookEventName": "SessionStart",
+    "additionalContext": "Maestro skills are available. When a Maestro skill is requested or relevant, follow Codex's skill-loading mechanism. See maestro:using-maestro for skill selection and its references/codex-tools.md for Codex equivalents. Follow higher-priority instructions and use only tools and permissions available in this session."
+  }
 }
-
-using_maestro_escaped=$(escape_for_json "$using_maestro_content")
-session_context="<EXTREMELY_IMPORTANT>\nYou have Maestro.\n\n**Below is the full content of your 'maestro:using-maestro' skill - your introduction to using skills. For all other skills, follow the Codex skill-loading instructions in that skill:**\n\n${using_maestro_escaped}\n</EXTREMELY_IMPORTANT>"
-
-printf '{\n  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$session_context" | cat
-
-exit 0
+JSON
