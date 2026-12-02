@@ -21,9 +21,9 @@ Maestro is a set of process skills (brainstorming, debugging, planning, TDD, rev
 
 ## Instruction priority
 
-1. **The user's explicit instructions**: their messages and instruction files (CLAUDE.md, AGENTS.md, GEMINI.md, team or room rules).
-2. **The harness's own rules**: system and developer instructions, tool permissions and opt-in requirements.
-3. **Maestro skills**: how to do the work well, within the limits above.
+1. **System, developer and harness rules**: safety rules, tool permissions, opt-in requirements and other restrictions set by the platform you're running in. User or project files can't lift these.
+2. **The user's explicit instructions**: their messages and instruction files (CLAUDE.md, AGENTS.md, GEMINI.md, team or room rules). Within the limits above, these override Maestro and your defaults.
+3. **Maestro skills**: how to do the work well, within both layers above.
 
 When a skill and a higher layer disagree, the higher layer wins. For example, if the harness says a tool needs explicit user opt-in, a skill recommending that tool means "offer it", not "run it". Instructions say *what* to do; skills help with *how*.
 
@@ -46,7 +46,12 @@ When more than one applies, use them in this order: **process → workflow → i
 2. **Workflow**: for large, structured or repeated work, consider scripted orchestration (`dynamic-workflow-orchestration`) or parallel subagents (`dispatching-parallel-agents`).
 3. **Implementation** (domain skills) guides execution.
 
-**Scripted workflows need two things.** First, the runtime has to expose the tool; Codex, for example, has no Workflow tool. Second, the harness has to allow it. Claude Code runs its Workflow tool only when the user has explicitly opted in, for example with "ultracode", "use a workflow", or a skill or command that calls for one. Without both, offer a workflow in one line with a rough cost and let the user choose, then proceed with ordinary subagents or sequential stages. A workflow fits when the same operation covers 3+ similar units, when stages feed each other (find → verify → synthesize), or when you'd otherwise dispatch more than about four subagents.
+**Scripted workflows depend on the runtime and on permission.**
+- **The tool isn't available** (Codex, for example, has no Workflow tool): don't offer it. Run the same stages with the runtime's own authorized subagent tools, or one after another if delegation isn't available, and say so when a review couldn't be independent.
+- **The tool is available but the user hasn't opted in** (Claude Code runs its Workflow tool only after an explicit opt-in such as "ultracode", "use a workflow", or a skill or command that calls for one): offer it in one line with a rough cost, and carry on with ordinary subagents unless the user says yes.
+- **The tool is available and the user opted in**: use it where the work fits.
+
+A workflow fits when the same operation covers 3+ similar units, when stages feed each other (find → verify → synthesize), or when you'd otherwise dispatch more than about four subagents.
 
 ## High-autonomy runs
 
