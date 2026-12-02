@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # Codex SessionStart hook for the Maestro plugin.
 
-cat <<'JSON'
-{
+# Use printf to avoid the bash 5.3 heredoc hang (obra/superpowers#571).
+printf '%s\n' '{
   "hookSpecificOutput": {
     "hookEventName": "SessionStart",
-    "additionalContext": "Maestro skills are available. When a Maestro skill is requested or relevant, follow Codex's skill-loading mechanism. See maestro:using-maestro for skill selection and its references/codex-tools.md for Codex equivalents. Follow higher-priority instructions and use only tools and permissions available in this session."
+    "additionalContext": "Maestro skills are available. When a Maestro skill is requested or relevant, follow Codex'\''s skill-loading mechanism. See maestro:using-maestro for skill selection and its references/codex-tools.md for Codex equivalents. Follow higher-priority instructions and use only tools and permissions available in this session."
   }
-}
-JSON
+}'
