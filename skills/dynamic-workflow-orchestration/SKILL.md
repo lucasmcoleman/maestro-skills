@@ -26,6 +26,23 @@ gates, the canonical shape, and the judgment calls** that make a workflow
 trustworthy. In an ultracode/max-effort session, workflow-by-default is the
 standing mode — but ultracode scales *orchestration*, never lane tier (below).
 
+## Before you start: is a workflow available and allowed?
+
+Check two things before authoring a script:
+1. **The tool exists in this runtime.** The Workflow tool and its
+   `agent()`/`parallel()`/`pipeline()` API are Claude Code features. Codex and
+   other clients don't expose them. There, use the runtime's own subagent tools
+   if it has them (see your platform file in `using-maestro/references/`), or
+   run the stages one after another.
+2. **The user has opted in.** Claude Code runs the Workflow tool only on
+   explicit opt-in: "ultracode", "use a workflow", "fan out agents", or a skill
+   or command that calls for one. Without it, offer the workflow in one line
+   with a rough cost (lanes × model tier) and continue with ordinary subagents
+   unless the user says yes.
+
+The shape below (tiered lanes, verify gates, schemas) is still the right shape
+for hand-dispatched subagents when a workflow isn't available.
+
 ## When NOT to author a workflow (graceful degradation)
 
 **Read this BEFORE you write a single line of script.** Authoring a CORRECT

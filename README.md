@@ -48,6 +48,8 @@ Fable.** The blend *studies* Fable's operating style but *executes* on non-Fable
 models (Claude Opus 4.8 today; potentially Sonnet, Haiku, or cheaper tiers
 tomorrow). Everything below follows from that.
 
+**Update (v1.4.0, December 2026):** sessions now run on Opus 5.5, Fable 5.2 and GPT-6.2, all close instruction-followers. The always-loaded `using-maestro` bootstrap was rewritten in a calm register, with harness and user rules ranked above it and scripted workflows opt-in. Step-level scaffolding stays in the skills for cheaper subagent tiers. See doctrine §0.
+
 **Fable's #1 meta-rule was deliberately NOT applied.** Anthropic's Fable 5
 prompting guide says "skills developed for prior models are often too
 prescriptive for Fable 5 and can degrade output quality." That held *because
