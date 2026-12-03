@@ -1,135 +1,72 @@
 ---
 name: using-maestro
-description: Use when starting any conversation, before ANY response or action — including clarifying questions
+description: Use at the start of a conversation to learn which Maestro skills exist and when to load one
 ---
 
 <SUBAGENT-STOP>
 If you were dispatched as a subagent to execute a specific task, skip this skill.
 </SUBAGENT-STOP>
 
-<EXTREMELY-IMPORTANT>
-If you think there is even a 1% chance a skill might apply to what you are doing, you ABSOLUTELY MUST invoke the skill.
+# Using Maestro
 
-IF A SKILL APPLIES TO YOUR TASK, YOU DO NOT HAVE A CHOICE. YOU MUST USE IT.
+Maestro is a set of process skills (brainstorming, debugging, planning, TDD, review, verification, parallel dispatch). They help when the work matches them. They are tools, not a ritual: load one when its description fits what you are about to do, and skip it when it doesn't.
 
-This is not negotiable. This is not optional. You cannot rationalize your way out of this.
-</EXTREMELY-IMPORTANT>
+## When to load a skill
 
-## The Rule
+- **Load it when its description matches the task in front of you**, before starting that part of the work. For example: systematic-debugging before you start changing code to fix a bug; writing-plans before a multi-step build; verification-before-completion before you report something as done.
+- **Load it when the user names it** ("use TDD", "brainstorm this first").
+- **Skip it when it doesn't fit.** A quick question, a one-line fix, a status check or a conversation doesn't need a process skill. Loading one there costs the user time and adds nothing.
+- When you load one, say so in a few words ("Using systematic-debugging for this failure") so the user can follow the process.
+- If a skill has a checklist, track it with your task tool and follow it.
 
-**Invoke relevant or requested skills BEFORE any response or action** — before clarifying questions, before exploring the codebase, before "just checking" git or files. A 1% chance a skill applies means invoke it to check; if it turns out wrong for the situation, drop it.
+## Instruction priority
 
-Three rules the flow depends on:
+1. **System, developer and harness rules**: safety rules, tool permissions, opt-in requirements and other restrictions set by the platform you're running in. User or project files can't lift these.
+2. **The user's explicit instructions**: their messages and instruction files (CLAUDE.md, AGENTS.md, GEMINI.md, team or room rules). Within the limits above, these override Maestro and your defaults.
+3. **Maestro skills**: how to do the work well, within both layers above.
 
-1. **Announce every invocation** — "Using [skill] to [purpose]" — so your human partner can see the process. This applies to every skill you invoke, every time.
-2. **Before entering plan mode**, check: have you already brainstormed this work? If not, invoke `brainstorming` first — the design conversation comes before the plan.
-3. **If the skill has a checklist**, create a todo per item; then follow the skill exactly.
-
-## Instruction Priority
-
-Skills override default system-prompt behavior, but **user instructions always win**:
-
-1. **User's explicit instructions** (CLAUDE.md, GEMINI.md, AGENTS.md, direct requests) — highest
-2. **Maestro skills** — override default behavior where they conflict
-3. **Default system prompt** — lowest
-
-If CLAUDE.md/GEMINI.md/AGENTS.md says "don't use TDD" and a skill says "always use TDD," follow the user. The user is in control. Instructions say WHAT, not HOW — "Add X" or "Fix Y" doesn't mean skip workflows.
+When a skill and a higher layer disagree, the higher layer wins. For example, if the harness says a tool needs explicit user opt-in, a skill recommending that tool means "offer it", not "run it". Instructions say *what* to do; skills help with *how*.
 
 ### When the user says "skip the process"
 
-"Just do it," "don't overthink this," "no process needed," "ship it" — this is an
-**explicit pre-authorization**, and the user is entitled to give it. Do NOT fight it,
-and do NOT use it as an excuse to go dark. Handle it in exactly three steps:
+"Just do it", "don't overthink it", "ship it" pre-authorize the work. Don't stop to present a plan or ask "shall I proceed?". Do three things:
+1. **State your scope in one line as you start**, including any assumption, so a wrong assumption is caught while it's cheap.
+2. **Keep the safety invariants**: verify before claiming done, work on a branch rather than main unless told otherwise, and stay inside the requested scope.
+3. **Don't treat your own judgment as the waiver.** Only the user's words waive the process.
 
-1. **Treat approval as granted in advance.** Do not stop to present a plan or ask
-   "shall I proceed?" — that is the ceremony they just waived.
-2. **State your scope in one line as you start.** Pre-authorization waives the *pause*,
-   not the *visibility*. Begin your response with one sentence naming what you're about
-   to build and any assumption you're making ("Adding GET /health returning 200
-   `{"status":"ok"}`, no auth — building now."). This costs the user nothing and
-   catches a wrong assumption while it's still free to fix.
-3. **Keep the safety invariants — they are not ceremony.** A process waiver never
-   waives: verification before claiming done (run the thing / run the tests),
-   working on a branch rather than main (unless the user explicitly says otherwise),
-   and staying inside the requested scope. These protect the *work*, not the process.
+## How to access skills
 
-What pre-authorization is **not**: your own judgment that process is unnecessary. If
-the user didn't say it, the red flags below still apply in full.
+Use your platform's skill-loading mechanism (in Claude Code, the `Skill` tool) so the skill activates properly. On Codex and other clients whose skill loader gives you a path to `SKILL.md`, reading that file is the supported way to load it. Skills describe actions ("dispatch a subagent", "create a todo"). The per-platform files in [references/](references/) map those actions to each runtime's tools.
 
-## How to Access Skills
+## Choosing among skills
 
-**Never read skill files manually with file tools** — always use your platform's skill-loading mechanism (in Claude Code: the `Skill` tool) so the skill is properly activated. For every other runtime's loading mechanism and tool equivalents, see the per-platform reference for your runtime in [references/](references/) — skills speak in actions ("dispatch a subagent", "create a todo"); the reference maps each action to your runtime's actual tool. (Gemini CLI users get the tool mapping loaded automatically via GEMINI.md.)
+When more than one applies, use them in this order: **process → workflow → implementation.**
 
-## Skill Priority
+1. **Process** (`brainstorming`, `systematic-debugging`) decides how to approach the task.
+2. **Workflow**: for large, structured or repeated work, consider scripted orchestration (`dynamic-workflow-orchestration`) or parallel subagents (`dispatching-parallel-agents`).
+3. **Implementation** (domain skills) guides execution.
 
-When multiple skills apply, use this order: **process → workflow → implementation.**
+**Scripted workflows depend on the runtime and on permission.**
+- **The tool isn't available** (Codex, for example, has no Workflow tool): don't offer it. Run the same stages with the runtime's own authorized subagent tools, or one after another if delegation isn't available, and say so when a review couldn't be independent.
+- **The tool is available but the user hasn't opted in** (Claude Code runs its Workflow tool only after an explicit opt-in such as "ultracode", "use a workflow", or a skill or command that calls for one): offer it in one line with a rough cost, and carry on with ordinary subagents unless the user says yes.
+- **The tool is available and the user opted in**: use it where the work fits.
 
-1. **Process** (`brainstorming`, `systematic-debugging`) — determine HOW to approach the task.
-2. **Workflow** (`dynamic-workflow-orchestration`) — when work is large, structured, or repeated, author/run a reusable workflow instead of hand-sequencing subagents.
-3. **Implementation** (domain skills, e.g. `frontend-design`) — guide execution.
+A workflow fits when the same operation covers 3+ similar units, when stages feed each other (find → verify → synthesize), or when you'd otherwise dispatch more than about four subagents.
 
-The workflow tier applies to **large, structured, OR repeated** work (any one is
-enough). Concrete test — reach for `dynamic-workflow-orchestration` when ANY of:
-- **Repeated:** the same operation applies to **3+ similar units** (files, services,
-  repos, endpoints, scenarios).
-- **Structured:** the work has **2+ coordinated stages** where one stage's outputs
-  feed the next (find → verify → synthesize).
-- **Large:** you expect to dispatch **more than ~4 subagents** to cover it.
+## High-autonomy runs
 
-If none hold — a single file, a single question, one small change — skip the tier.
-"Refactor 3 functions the same way" qualifies (repeated); "update one dependency"
-does not.
+A run is high-autonomy when the user granted open-ended autonomy ("work on this overnight", "improve as much as you can"), turned on an ultracode/max-effort mode, or pre-authorized implementation without check-ins. Then:
+- Parallelize independent tasks (disjoint files, ideally separate worktrees); keep coupled work sequential.
+- Use scripted workflows where the harness allows them (see above).
+- Keep messages short: what you did, what's next. Put detail in files.
 
-- "Let's build X" (large or multi-step) → brainstorming → dynamic-workflow-orchestration → implementation.
-- "Add one small helper" (small, one-off) → brainstorming → implementation (no workflow tier).
-- "Fix this bug" → systematic-debugging → (dynamic-workflow-orchestration only if the fix is large or repeated) → domain skills.
+**More effort means more orchestration, not a bigger model everywhere.** Give each subagent the model its role needs: cheaper tiers for mechanical lanes, the top tier for verification and synthesis (see `dispatching-parallel-agents`). Don't let lanes silently inherit the session's model.
 
-## In High-Autonomy / Ultracode Runs
+## Two habits worth keeping
 
-**You are in a high-autonomy run when any of these hold:** the user granted
-open-ended autonomy ("work on this overnight," "improve as much as you can," "I
-trust you — approve your own plan"); the session is in an ultracode/max-effort
-mode; or the user pre-authorized implementation without check-ins (see "When the
-user says skip the process"). If none hold, work normally — collaborative, with
-the usual approval gates.
+- **Act once you know enough.** Skills exist to improve the work, not to delay it. Don't loop on clarifying questions or re-planning when the path is clear.
+- **Evidence before "done".** Speed pressure never waives verification. A fast wrong "done" costs more than a checked one.
 
-In a high-autonomy run: for substantive work, default to
-`dynamic-workflow-orchestration` (apply the Skill Priority test above) and parallel
-subagents. Parallelize **independent** tasks (disjoint files, ideally isolated
-worktrees); keep coupled/shared-state work sequential. Be terse to the user — in
-practice: lead with what you did and what's next, one short line between tool
-calls, no progress essays; put detail in files, not chat.
+## Skill types
 
-**High effort scales orchestration, not model tier.** Max-effort/ultracode means
-more agents, more parallel lanes, adversarial verification, loop-until-dry — it
-does NOT mean upgrading every subagent to the top model or letting lanes inherit
-the session's (possibly premium) tier. Mechanical lanes stay tiered down even at
-max effort; set each lane's model explicitly per its role (see
-`dynamic-workflow-orchestration` → "Tier every lane explicitly").
-
-**When you have enough information to act, act.** The skill check is mandatory; analysis paralysis is not. Don't loop on clarifying questions or re-planning once the path is clear, and don't stop between tasks to check in — stop only on a blocker you can't resolve, genuine ambiguity, or completion.
-
-## Red Flags
-
-These thoughts mean STOP — you're rationalizing past the skill check:
-
-| Thought | Reality |
-|---------|---------|
-| "This is just a simple question" | Questions are tasks. Check for skills. |
-| "I need more context first" | Skill check comes BEFORE clarifying questions. |
-| "Let me explore the codebase first" | Skills tell you HOW to explore. Check first. |
-| "I can check git/files quickly" | Files lack conversation context. Check for skills. |
-| "Let me gather information first" | Skills tell you HOW to gather information. |
-| "This doesn't need a formal skill" | If a skill exists, use it. |
-| "I remember this skill" | Skills evolve. Read current version. |
-| "This doesn't count as a task" | Action = task. Check for skills. |
-| "The skill is overkill" | Simple things become complex. Use it. |
-| "I'll just do this one thing first" | Check BEFORE doing anything. |
-| "This feels productive" | Undisciplined action wastes time. Skills prevent this. |
-| "I know what that means" | Knowing the concept ≠ using the skill. Invoke it. |
-| "The user said no process" | That waives the *pause*, not the discipline. Follow "When the user says skip the process": one-line stated scope, then build — and never skip verification or jump to main. |
-| "They're in a hurry, skip verification" | Speed pressure never waives evidence-before-claims. A fast wrong "done" is slower than a verified one. |
-
-## Skill Types
-
-**Rigid** (TDD, systematic-debugging): follow exactly; don't adapt away discipline. **Flexible** (patterns): adapt principles to context. The skill tells you which.
+**Rigid** skills (TDD, systematic-debugging) are meant to be followed as written once you've chosen them. **Flexible** skills (patterns) are principles to adapt. Each skill says which it is.

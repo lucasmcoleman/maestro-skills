@@ -17,7 +17,8 @@ Skills speak in actions ("dispatch a subagent", "create a todo", "read a file").
 | Invoke a skill | `Skill` |
 | Dispatch a subagent (`Subagent (general-purpose):` template) | `Agent` (older releases named this `Task`) |
 | Multiple parallel dispatches | Multiple `Agent` calls in one response |
-| Author/run a scripted multi-agent workflow (`maestro:dynamic-workflow-orchestration`) | `Workflow` — script-driven fan-out with `agent()`/`parallel()`/`pipeline()`, `scriptPath`+`args` re-runs, and resume; in ultracode mode this is the default for substantive tasks |
+| Fork yourself (a copy that inherits this conversation and runs on your model) | `Agent` with `subagent_type: "fork"`. Use it for side work that needs your context; use a fresh typed agent with an explicit `model` for tiered lanes |
+| Author/run a scripted multi-agent workflow (`maestro:dynamic-workflow-orchestration`) | `Workflow` — script-driven fan-out with `agent()`/`parallel()`/`pipeline()`, `scriptPath`+`args` re-runs, and resume. Runs only on explicit user opt-in ("ultracode", "use a workflow", or a skill/command that calls for it); otherwise offer it with a cost estimate |
 | Continue a previously dispatched agent | `SendMessage` with the agent's `agentId` |
 | Task tracking ("create a todo", "mark complete") | `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`; `TodoWrite` in `claude -p` / Agent SDK unless `CLAUDE_CODE_ENABLE_TASKS=1` is set |
 | Background-process / subagent lifecycle (read output, cancel) | `TaskOutput`, `TaskStop` — these are distinct from the todo tools above and apply to running shells, agents, and remote sessions |

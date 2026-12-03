@@ -138,6 +138,7 @@ Skills act as additions to models, so effectiveness depends on the underlying mo
 * **Claude Haiku** (fast, economical): Does the Skill provide enough guidance?
 * **Claude Sonnet** (balanced): Is the Skill clear and efficient?
 * **Claude Opus** (powerful reasoning): Does the Skill avoid over-explaining?
+* **Claude Fable** (strongest instruction-following): Does emphatic wording (ALL CAPS, "you MUST", "1% chance") make it fire when it shouldn't? Recent models follow instructions closely, so calm, specific wording works better than shouted rules.
 
 What works perfectly for Opus might need more detail for Haiku. If you plan to use your Skill across multiple models, aim for instructions that work well with all of them.
 
@@ -1129,7 +1130,7 @@ Before sharing a Skill, verify:
 ### Testing
 
 * [ ] At least three evaluations created
-* [ ] Tested with Haiku, Sonnet, and Opus
+* [ ] Tested with Haiku, Sonnet, and Opus (and Fable if your users run it)
 * [ ] Tested with real usage scenarios
 * [ ] Team feedback incorporated (if applicable)
 

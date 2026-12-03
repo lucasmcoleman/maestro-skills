@@ -1,22 +1,19 @@
 # Codex Tool Mapping
 
-Skills speak in actions ("dispatch a subagent", "create a todo", "read a file"). On Codex these resolve to the tools below.
+Use the tools and permissions exposed by the current Codex session. Follow
+higher-priority harness and project instructions when they restrict an action.
 
 | Action skills request | Codex equivalent |
 |----------------------|------------------|
-| Read a file | `shell` (e.g., `cat`, `head`, `tail`) — Codex reads files via shell |
-| Create / edit / delete a file | `apply_patch` (structured diff for create, update, delete) |
-| Run a shell command | `shell` |
-| Search file contents | `shell` (e.g., `grep`, `rg`) |
-| Find files by name | `shell` (e.g., `find`, `ls`) |
-| Fetch a URL | `shell` with `curl` / `wget` — Codex has no native fetch tool |
-| Search the web | `web_search` (enabled by default; configurable in `config.toml` via the top-level `web_search` setting — `live`, `cached`, or `disabled`) |
-| Invoke a skill | Skills load natively — just follow the instructions |
-| Dispatch a subagent (`Subagent (general-purpose):` template) | `spawn_agent` (see [Subagent dispatch requires multi-agent support](#subagent-dispatch-requires-multi-agent-support)) |
-| Multiple parallel dispatches | Multiple `spawn_agent` calls in one response |
-| Wait for subagent result | `wait_agent` |
-| Free up subagent slot when done | `close_agent` |
-| Task tracking ("create a todo", "mark complete") | `update_plan` |
+| Read, search, or list files | The available shell tool, such as `exec_command` |
+| Create / edit / delete a file | `apply_patch` where available |
+| Run a shell command | The available shell tool, such as `exec_command` |
+| Read a URL or search the web | Use an available web tool or connector. CLI web search can be configured as `live`, `cached`, or `disabled`. |
+| Invoke a skill | Use Codex's skill catalog. In the CLI, use `$` or `/skills` to select a skill explicitly. Codex loads the selected skill from its `SKILL.md`. |
+| Dispatch one or more subagents | `spawn_agent` when exposed and authorized. Keep parallel scopes independent. |
+| Wait for a subagent result | `wait_agent` when exposed |
+| Send a follow-up or close a completed agent | Use the session's exposed controls. `followup_task` and `close_agent` are surface-dependent. Interrupting a running agent is a separate action. |
+| Track tasks | `update_plan` when available |
 
 ## Instructions file
 
@@ -24,23 +21,41 @@ When a skill mentions "your instructions file", on Codex this is **`AGENTS.md`**
 
 ## Personal skills directory
 
-User-level skills live at **`$CODEX_HOME/skills/`** (default `~/.codex/skills/`). Codex also reads the cross-runtime path **`~/.agents/skills/`** (shared with Copilot CLI and Gemini CLI). When both directories exist at the same scope, Codex loads them both as separate skill catalogs — Codex's docs don't currently document a precedence between them. Each skill is a subdirectory containing a `SKILL.md` (with `name` and `description` frontmatter).
+For personal skills shared across repositories, use `~/.agents/skills/`. Each
+skill has its own directory containing a `SKILL.md` with `name` and
+`description` frontmatter. See [Codex skill loading](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills).
 
-## Subagent dispatch requires multi-agent support
+## Workflow and subagent availability
 
-Add to your Codex config (`~/.codex/config.toml`):
+Claude Code's JavaScript `Workflow` tool and its `agent()` API are specific to
+that harness. In Codex, use exposed and authorized subagent tools to perform
+the same stages. When delegation is unavailable or restricted, run the stages
+sequentially and say if the review could not be independent.
 
-```toml
-[features]
-multi_agent = true
-```
+Use the current session's tools and instructions to determine whether you can
+delegate. Codex CLI 0.171.0 marks the old `multi_agent` feature key deprecated.
+See [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)
+for current configuration and triggering behavior.
 
-This enables `spawn_agent`, `wait_agent`, and `close_agent` for skills like `dispatching-parallel-agents` and `subagent-driven-development`.
+## Choosing a subagent model
 
-Legacy note: Codex builds before `rust-v0.115.0` exposed spawned-agent
-waiting as `wait`. Current Codex uses `wait_agent` for spawned agents. The
-`wait` name now belongs to code-mode `exec/wait`, which resumes a yielded exec
-cell by `cell_id`; it is not the spawned-agent result tool.
+Choose a model available to your client and account. Check the model picker
+or use `codex debug models` where available. The following slugs are examples
+from the [Codex model catalog](https://learn.chatgpt.com/docs/models).
+
+| Lane | Example |
+|------|---------|
+| Narrow scans, extraction, or mechanical transformations | `gpt-6-luna` |
+| Routine implementation or well-scoped audits | `gpt-6.2-sol` |
+| Demanding verification, adjudication, or synthesis | `gpt-6.2-astra` |
+| Visual reasoning and UI checks | `gpt-6.1-terra` |
+
+For each delegated lane, specify the available model explicitly when the
+session supports an override. Choose a supported reasoning effort for the task
+and record the actual model used. If you cannot select a model, report the
+limitation and use the inherited model only when the task's instructions allow
+it. Check reasoning effort and model availability against the Codex client,
+since the API catalog can differ.
 
 ## Environment Detection
 

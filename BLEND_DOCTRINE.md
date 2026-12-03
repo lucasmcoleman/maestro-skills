@@ -28,6 +28,18 @@ scaffolding, not less. **Assume the weakest plausible runtime** when deciding
 how much to spell out — for both the skill itself AND the subagent prompts it
 tells you to write (a dispatched subagent may be Haiku).
 
+**December 2026 update.** The main runtime has moved on: sessions now run on
+Claude Opus 5.5 and Fable 5.2, and on GPT-6.2 under Codex. All of these follow
+instructions closely, so the Fable warning about over-prescriptive skills now
+applies to the session model. Two consequences:
+- **The always-loaded bootstrap (`using-maestro`) stays calm.** No shouted
+  emphasis, no "1% chance, you MUST" triggers, no rationalization tables, and
+  harness and user rules rank above Maestro. Strong models over-trigger on that
+  kind of emphasis; they don't need it to load a skill that fits.
+- **Explicit, step-level scaffolding still belongs in the skills themselves and
+  in subagent prompts,** because a dispatched lane may run on Haiku or another
+  cheap tier. Keep the procedures, and lose the shouting.
+
 So the blend is: **port Fable's orchestration INSTINCTS (section 2), keep the
 explicit scaffolding.** Concretely, when rewriting an existing skill the only
 edits to its prose are:

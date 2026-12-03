@@ -24,7 +24,7 @@ escape_for_json() {
 }
 
 using_maestro_escaped=$(escape_for_json "$using_maestro_content")
-session_context="<EXTREMELY_IMPORTANT>\nYou have Maestro.\n\n**Below is the full content of your 'maestro:using-maestro' skill - your introduction to using skills. For all other skills, use the 'Skill' tool:**\n\n${using_maestro_escaped}\n</EXTREMELY_IMPORTANT>"
+session_context="<maestro>\nMaestro skills are installed. Below is the 'maestro:using-maestro' introduction. Load other skills with the 'Skill' tool when they fit the task.\n\n${using_maestro_escaped}\n</maestro>"
 
 # Output context injection as JSON.
 # Cursor hooks expect additional_context (snake_case).
